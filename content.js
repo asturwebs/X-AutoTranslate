@@ -504,42 +504,123 @@
     if (paroPorPermiso) {
       avisar('permiso', 'X rechazó las peticiones de traducción (401 o 403 en todas sus rutas). Causas probables: '
         + 'sesión caducada, cuenta sin acceso al servicio, o X cambió la clave pública de su cliente web '
-        + '(CLIENTE_PUBLICO_X en content.js). No se pide nada más hasta recargar la página.');
+        + '(CLIENTE_PUBLICO_X en content.js). No se pide nada más hasta recargar la página.',
+      'X rechaza las peticiones de traducción. Recarga la página para volver a intentarlo; '
+        + 'si sigue igual, comprueba que tienes la sesión iniciada en X.');
       return Infinity;
     }
     if (paroPorFallos) {
       avisar('paro-fallos', 'X no está traduciendo nada: dos pausas seguidas por fallos sin ningún éxito. '
-        + 'No se pide nada más hasta recargar la página.');
+        + 'No se pide nada más hasta recargar la página.',
+      'X no está traduciendo nada y se ha dejado de pedir. Recarga la página más tarde para volver a intentarlo.');
       return Infinity;
     }
     if (pedidasEnPagina >= TOPE.PAGINA) {
-      avisar('tope-pagina', `Tope de ${TOPE.PAGINA} traducciones por página alcanzado: no se pide nada más hasta recargar la página.`);
+      avisar('tope-pagina', `Tope de ${TOPE.PAGINA} traducciones por página alcanzado: no se pide nada más hasta recargar la página.`,
+        `tope de ${TOPE.PAGINA} traducciones en esta página. Recarga la página (F5) para seguir traduciendo.`);
       return Infinity;
     }
     if (document.hidden) return Infinity;
     if (cupoHasta > Date.now()) {
       avisar('cupo', 'X está cerca de su límite de traducciones en esta ventana: se deja de pedir '
-        + 'hasta que se reinicie, para no pasarse de ese límite.');
+        + 'hasta que se reinicie, para no pasarse de ese límite.',
+      `pausa porque X avisa de que queda poco de su límite de traducciones. Sigue sola hacia las ${horaDe(cupoHasta)}.`);
       return cupoHasta - Date.now();
     }
+    finDePausa('cupo');
     while (pedidasEnVentana.length && pedidasEnVentana[0] + TOPE.VENTANA_MS <= performance.now()) pedidasEnVentana.shift();
     if (pedidasEnVentana.length >= TOPE.VENTANA) {
+      const espera = pedidasEnVentana[0] + TOPE.VENTANA_MS - performance.now();
       avisar('tope-ventana', `Tope de ${TOPE.VENTANA} traducciones en ${duracion(TOPE.VENTANA_MS)} alcanzado: `
-        + 'se espera a que pase el tiempo.');
-      return pedidasEnVentana[0] + TOPE.VENTANA_MS - performance.now();
+        + 'se espera a que pase el tiempo.',
+      `pausa tras ${TOPE.VENTANA} traducciones en ${duracion(TOPE.VENTANA_MS)}, para cuidar tu cuenta. `
+        + `Sigue sola hacia las ${horaDe(Date.now() + espera)}.`);
+      return espera;
     }
+    finDePausa('tope-ventana');
     return 0;
   }
+
+  // «22:51»: la hora del reloj de quien navega a la que acaba una pausa.
+  const horaDe = (msReloj) => new Date(msReloj).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
   // «15 minutos»; por debajo del minuto (solo en la bancada), «2,5 segundos».
   const duracion = (ms) => (ms >= 60000 && ms % 60000 === 0
     ? `${ms / 60000} minuto${ms === 60000 ? '' : 's'}`
     : `${(ms / 1000).toLocaleString('es')} segundos`);
 
-  function avisar(clave, texto) {
+  // Cada paro se escribe una vez en consola. Los que piden algo a quien navega (recargar, esperar)
+  // llevan además el texto de su aviso en la página.
+  function avisar(clave, texto, enPagina) {
     if (avisados.has(clave)) return;
     avisados.add(clave);
     console.warn(`[X AutoTranslate] ${texto}`);
+    if (enPagina) mostrarAviso(clave, enPagina);
+  }
+
+  // Al acabar una pausa se retira su aviso, y la siguiente pausa vuelve a avisar.
+  function finDePausa(clave) {
+    if (!avisados.has(clave)) return;
+    avisados.delete(clave);
+    if (claveDelAviso === clave) quitarAviso();
+  }
+
+  // ── Aviso en la página ──
+  // Casi nadie mira la consola: un paro tiene que verse donde se lee. Un solo aviso a la vez,
+  // abajo y en la capa superior (popover manual: por encima de todo X sin pelear con su z-index).
+  // No roba el foco al aparecer, se anuncia a los lectores de pantalla (ariaNotify) y se cierra
+  // con su botón; cerrado, no vuelve mientras dure el mismo paro, porque avisar() ya no lo repite.
+  // Todo con textContent, como las cajas. Un paro nuevo sustituye al aviso que hubiera.
+  let regionAvisos = null; // la región del aviso, mientras hay uno a la vista
+  let claveDelAviso = '';  // de qué paro es
+  let focoPrevio = null;   // dónde estaba el foco antes de entrar en el aviso con el teclado
+
+  function mostrarAviso(clave, texto) {
+    quitarAviso();
+    const region = document.createElement('div');
+    region.className = 'xat-avisos';
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-label', 'Avisos de X AutoTranslate');
+    region.setAttribute('popover', 'manual');
+    const aviso = document.createElement('div');
+    aviso.className = 'xat-aviso';
+    const parrafo = document.createElement('p');
+    parrafo.className = 'xat-aviso-texto';
+    parrafo.textContent = `X AutoTranslate: ${texto}`;
+    const cerrar = document.createElement('button');
+    cerrar.type = 'button';
+    cerrar.className = 'xat-aviso-cerrar';
+    cerrar.setAttribute('aria-label', 'Cerrar aviso de X AutoTranslate');
+    cerrar.textContent = '×';
+    cerrar.addEventListener('click', quitarAviso);
+    aviso.append(parrafo, cerrar);
+    region.append(aviso);
+    region.addEventListener('focusin', (evento) => {
+      if (!region.contains(evento.relatedTarget)) focoPrevio = evento.relatedTarget;
+    });
+    (document.body ?? document.documentElement).append(region);
+    regionAvisos = region;
+    claveDelAviso = clave;
+    try {
+      region.showPopover();
+    } catch {
+      // Sin popover el aviso queda igualmente fijo abajo (content.css).
+    }
+    try {
+      document.ariaNotify?.(parrafo.textContent);
+    } catch {
+      // Sin anuncio: el aviso sigue a la vista.
+    }
+  }
+
+  function quitarAviso() {
+    if (!regionAvisos) return;
+    const teniaFoco = regionAvisos.contains(document.activeElement);
+    regionAvisos.remove();
+    regionAvisos = null;
+    claveDelAviso = '';
+    if (teniaFoco && focoPrevio?.isConnected) focoPrevio.focus({ preventScroll: true });
+    focoPrevio = null;
   }
 
   async function pedirTraduccion(trabajo) {
@@ -756,12 +837,15 @@
     return ms > 0 ? Math.min(ms, 15 * 60 * 1000) : RITMO.PAUSA_MS;
   }
 
-  // Algunas respuestas de X van cifradas en base64 con el prefijo «data:».
+  // Algunas respuestas de X van cifradas en base64 con el prefijo «data:». El base64 trae los
+  // bytes del JSON en UTF-8: atob() da un byte por carácter y rompería tildes, eñes y emojis
+  // («TraducciÃ³n»), así que los bytes se leen como UTF-8. Si no lo son, no se pinta nada.
   function descifrar(cuerpo) {
     const texto = cuerpo.trim();
     if (!texto.startsWith('data:')) return texto;
     try {
-      return atob(texto.slice(5).replace(/\s+/g, ''));
+      const bytes = Uint8Array.from(atob(texto.slice(5).replace(/\s+/g, '')), (caracter) => caracter.charCodeAt(0));
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
       return texto;
     }
@@ -1081,8 +1165,16 @@
   // examina en el acto, porque X puede haber reutilizado el bloque para otra publicación.
   const articuloDe = (nodo) => (nodo.nodeType === 1 ? nodo.closest('article') : nodo.parentElement?.closest('article'));
 
+  // X no recarga al pasar de un hilo a otro, pero lo redibuja: al ver otra ruta se repite el
+  // diagnóstico para la página nueva.
+  let rutaVista = location.pathname;
+
   new MutationObserver((mutaciones) => {
     try {
+      if (location.pathname !== rutaVista) {
+        rutaVista = location.pathname;
+        programarDiagnostico();
+      }
       const tocados = cajasVivas.size ? new Set() : null;
       for (const mutacion of mutaciones) {
         if (mutacion.type === 'attributes') {
@@ -1141,9 +1233,15 @@
     }
   }
 
-  // Una sola vez, a los 5 s: el estado de la página en consola, contando todos los casos (también
-  // los que no se pueden pedir), para que nada falle en silencio. Y, si hay botones que parecen
-  // de traducir y no están en la lista, cuáles son, para añadirlos.
+  // A los 5 s de cargar y de cada cambio de ruta: el estado de la página en consola, contando todos
+  // los casos (también los que no se pueden pedir), para que nada falle en silencio. Y, si hay
+  // botones que parecen de traducir y no están en la lista, cuáles son, para añadirlos.
+  let temporizadorDiagnostico = 0;
+  function programarDiagnostico() {
+    clearTimeout(temporizadorDiagnostico);
+    temporizadorDiagnostico = setTimeout(diagnosticar, RITMO.DIAGNOSTICO_MS);
+  }
+
   function diagnosticar() {
     const cuenta = { deX: 0, destino: 0, sinIdioma: 0, sinEnlace: 0, devueltas: 0, traducidas: 0 };
     let bloques = 0;
@@ -1198,7 +1296,7 @@
     if (id) devueltas.add(id);
   }, true);
 
-  setTimeout(diagnosticar, RITMO.DIAGNOSTICO_MS);
+  programarDiagnostico();
 
   document.querySelectorAll('article').forEach(examinarSeguro);
 })();

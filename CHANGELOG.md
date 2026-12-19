@@ -8,6 +8,23 @@ Cada build que se cargue en Chrome lleva su número. Se ve en `chrome://extensio
 
 Nada.
 
+## [2.3.0] - 2026-12-19
+
+Cuando la extensión se para, se ve en la página y no solo en la consola. Y dos arreglos: las tildes de algunas respuestas y el diagnóstico al cambiar de hilo.
+
+### Añadido
+
+- **Aviso en la página cuando la extensión se para.** Hasta ahora los paros solo se escribían en la consola, que casi nadie mira, y parecía que la extensión había dejado de funcionar. Ahora sale un aviso abajo, en el centro, que dice qué pasa y qué hacer, y se cierra con su botón (×):
+  - **Pausas que se arreglan solas:** al llegar al tope de 90 traducciones en 15 minutos, o cuando X avisa de que queda poco de su límite. El aviso dice a qué hora sigue y se quita solo cuando sigue.
+  - **Paros hasta recargar:** el tope de traducciones de la página, que X rechace las peticiones o que no traduzca nada. El aviso pide recargar la página.
+  - Un aviso cerrado no vuelve a salir mientras dure ese paro. No te quita el foco al aparecer, los lectores de pantalla lo anuncian y, si lo cierras con el teclado, el foco vuelve a donde estaba.
+  - La pausa corta tras tres fallos seguidos no avisa: dura un minuto y sigue sola.
+
+### Corregido
+
+- **Tildes rotas en algunas traducciones.** Cuando X manda la respuesta cifrada en base64, la extensión leía mal sus caracteres y una traducción podía salir como «TraducciÃ³n». Ahora se leen bien las tildes, las eñes, las comillas y los emojis. Si los datos no son texto válido, no se pinta nada.
+- **El diagnóstico de la consola salía una sola vez.** Como X no recarga la página al pasar de un hilo a otro, la línea `Página:` describía el primer hilo que abrías. Ahora vuelve a salir a los 5 segundos de cada cambio de hilo, con lo que hay en él.
+
 ## [2.2.0] - 2026-12-19
 
 Vuelve a traducir en la página nueva de X (vista el 19-dic-2026). Incluye los cambios de la 2.1.0, que no se publicó por separado.
