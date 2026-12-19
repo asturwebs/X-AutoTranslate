@@ -336,6 +336,24 @@
       publicaciones.set(nuevoId, nueva);
       porNumero.set(nueva.numerico, nueva);
     },
+    // Página nueva: X traduce sola una publicación que ya está a la vista, y a veces después que la
+    // extensión. Como enseñó la sonda del 19-dic-2026: quita el texto original (el que escondía
+    // nuestra caja) y pone detrás su barra con «Mostrar original» y su traducción, sin `lang` o con él.
+    xTraduceAhora(id, { lang } = {}) {
+      const pub = publicaciones.get(id);
+      const marco = pub.texto.parentElement;
+      pub.texto.remove();
+      const barra = document.createElement('div');
+      barra.append(botonDeTexto('Mostrar original'), botonDeTexto('Acerca de la traducción automática'));
+      pub.textoDeX = document.createElement('div');
+      pub.textoDeX.dir = 'auto';
+      if (lang) pub.textoDeX.lang = lang;
+      pub.textoDeX.textContent = `Por X: ${pub.original}`;
+      marco.after(barra, pub.textoDeX);
+    },
+    // Nuestra caja en cualquier sitio de la publicación, o null.
+    cajaEn: (id) => publicaciones.get(id)?.articulo.querySelector('.xat-caja') ?? null,
+    textoDeX: (id) => publicaciones.get(id)?.textoDeX ?? null,
     texto: (id) => publicaciones.get(id)?.texto.textContent ?? null,
     // Identificador numérico de la publicación: lo que viaja a X en las peticiones.
     numero: (id) => publicaciones.get(id)?.numerico ?? '',
@@ -1450,6 +1468,33 @@
         if (JSON.stringify(pedidas) !== JSON.stringify([c.numero('n3')])) fallos.push(`se pidió ${JSON.stringify(pedidas)} y solo debía pedirse n3`);
         for (const id of ['x1', 'x2']) if (c.cajaDe(id)) fallos.push(`${id} ya la tradujo X y lleva nuestra caja`);
         if (c.traduccionDe('n3') !== 'ES: Not translated by X.') fallos.push(`n3 no está traducida («${c.traduccionDe('n3')}”)`);
+        return fallos;
+      },
+    },
+
+    // X traduce sola, y a veces después que la extensión (captura del 19-dic-2026: salían las dos
+    // traducciones). Nuestra caja se va con el texto al que sustituía y queda solo la de X; no se
+    // vuelve a pedir nada. Con su traducción sin `lang` (lo que vio la sonda) y con `lang="es"`.
+    nuevaXTraduceDespues: {
+      sesion: true,
+      api: { latenciaMs: 50 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 'd1', texto: 'X translates this one later.' });
+        c.crearPublicacionNueva({ id: 'd2', texto: 'X translates this one later too.' });
+        await c.avanzar(2500);
+        c.memo.antes = ['d1', 'd2'].filter((id) => c.cajaEn(id));
+        c.xTraduceAhora('d1');
+        c.xTraduceAhora('d2', { lang: 'es' });
+        await c.avanzar(1000);
+      },
+      comprobar(c) {
+        const fallos = [];
+        if (c.memo.antes.length !== 2) fallos.push(`antes de que X traduzca, la extensión debía haber traducido d1 y d2, y tradujo ${JSON.stringify(c.memo.antes)}`);
+        for (const id of ['d1', 'd2']) {
+          if (c.cajaEn(id)) fallos.push(`X tradujo ${id} después y sigue nuestra caja: salen las dos traducciones`);
+          if (!c.textoDeX(id)?.getClientRects().length) fallos.push(`la traducción de X de ${id} no está a la vista`);
+        }
+        if (c.peticiones.length !== 2) fallos.push(`se hicieron ${c.peticiones.length} peticiones y debían ser 2, una por publicación`);
         return fallos;
       },
     },
