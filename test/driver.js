@@ -360,6 +360,16 @@
       const pub = publicaciones.get(id);
       ponerControl(pub, botonDeTraducir(boton, () => alClic(pub)));
     },
+    // Los avisos que la extensión enseña en la página, si su región está abierta: el texto de cada uno.
+    avisosVisibles() {
+      const region = document.querySelector('.xat-avisos');
+      if (!region || !region.matches(':popover-open')) return [];
+      return [...region.querySelectorAll('.xat-aviso')].map((aviso) => aviso.querySelector('.xat-aviso-texto')?.textContent ?? '');
+    },
+    // Quien navega cierra un aviso con su botón.
+    cerrarAviso(indice = 0) {
+      document.querySelectorAll('.xat-aviso .xat-aviso-cerrar')[indice]?.click();
+    },
     // Navegación dentro de la SPA: desaparece todo lo montado y entra otra página.
     sustituirPor(ids, boton = 'texto') {
       for (const pub of publicaciones.values()) pub.articulo.remove();
@@ -1096,6 +1106,10 @@
         const rutas = c.peticiones.map(({ ruta }) => ruta);
         if (JSON.stringify(rutas) !== JSON.stringify(['grok', 'clasico'])) fallos.push(`se pidió ${JSON.stringify(rutas)} y debería ser solo grok y clasico, de la primera publicación`);
         if (c.peticiones.some(({ id }) => id !== c.numero('r1'))) fallos.push('se insistió con otra publicación tras el rechazo');
+        const avisos = c.avisosVisibles();
+        if (avisos.length !== 1 || !avisos[0].includes('X rechaza las peticiones de traducción') || !avisos[0].includes('Recarga la página')) {
+          fallos.push(`el paro por rechazo debe verse en la página con un aviso que pida recargar, y hay ${JSON.stringify(avisos)}`);
+        }
         return fallos;
       },
     },
@@ -1331,6 +1345,10 @@
         if (c.traduccionDe('r3') !== null) fallos.push('r3 se tradujo por encima del tope');
         if (c.cajaDe('r3') || !c.originalVisible('r3')) fallos.push('r3 no quedó como estaba');
         for (const id of ['r1', 'r2']) if (c.traduccionDe(id) !== `ES: Reply number ${id[1]}.`) fallos.push(`${id} no está traducida («${c.traduccionDe(id)}”)`);
+        const avisos = c.avisosVisibles();
+        if (avisos.length !== 1 || !avisos[0].includes('tope de 2 traducciones en esta página') || !avisos[0].includes('Recarga la página (F5)')) {
+          fallos.push(`el tope de página debe verse en la página con un aviso que pida recargar, y hay ${JSON.stringify(avisos)}`);
+        }
         return fallos;
       },
     },
@@ -1345,12 +1363,20 @@
         for (let i = 1; i <= 3; i++) c.crearPublicacion({ id: `r${i}`, boton: 'ninguno', texto: `Reply number ${i}.` });
         await c.avanzar(1500);
         c.memo.pedidasAntes = c.peticiones.length;
-        await c.avanzar(4000);
+        // La pausa empieza al tocarle a la tercera (hacia 1,7 s) y dura hasta 2,5 s después de la primera.
+        await c.avanzar(700);
+        c.memo.avisosEnPausa = c.avisosVisibles();
+        await c.avanzar(3300);
       },
       comprobar(c) {
         const fallos = [];
         if (c.memo.pedidasAntes !== 2) fallos.push(`antes de que pase la ventana se hicieron ${c.memo.pedidasAntes} peticiones y deberían ser 2`);
         if (c.traduccionDe('r3') !== 'ES: Reply number 3.') fallos.push(`pasada la ventana, r3 no llegó a traducirse («${c.traduccionDe('r3')}”)`);
+        const [enPausa, ...sobran] = c.memo.avisosEnPausa;
+        if (!enPausa || sobran.length || !enPausa.includes('pausa tras 2 traducciones en 2,5 segundos') || !/Sigue sola hacia las \d{2}:\d{2}\./.test(enPausa)) {
+          fallos.push(`durante la pausa debe verse un aviso con la hora a la que sigue, y hay ${JSON.stringify(c.memo.avisosEnPausa)}`);
+        }
+        if (c.avisosVisibles().length) fallos.push(`acabada la pausa, su aviso sigue a la vista: ${JSON.stringify(c.avisosVisibles())}`);
         return fallos;
       },
     },
@@ -1549,6 +1575,8 @@
     diagnostico: {
       sesion: true,
       ajustes: { DIAGNOSTICO_MS: 1500 },
+      // Sin cambiar de ruta, el diagnóstico sale una vez aunque X redibuje y lleguen traducciones.
+      unSoloAviso: '[X AutoTranslate] Página:',
       avisosEsperados: ['[X AutoTranslate] Página:', 'ya traducidas por X: 1', 'en el idioma de la interfaz: 1', 'sin enlace permanente: 1', 'traducidas: 1', 'pedidas: 1'],
       async ejecutar(c) {
         c.crearTraducidaPorX({ id: 'principal', texto: 'The main post, already translated by X.' });
@@ -1672,6 +1700,8 @@
         if (!cuarta) fallos.push('no hubo suficientes peticiones para comprobar la pausa');
         else if (cuarta.inicio - tercera.fin < 2400) fallos.push(`tras tres fallos seguidos por límite, la petición siguiente tardó ${cuarta.inicio - tercera.fin} ms y la pausa debe ser de 2500 ms`);
         for (let i = 1; i <= 3; i++) if (c.traduccionDe(`r${i}`) !== `ES: Reply number ${i}.`) fallos.push(`r${i} se quedó sin traducir («${c.traduccionDe(`r${i}`)}”)`);
+        // Una pausa corta que se arregla sola no merece un aviso en la página.
+        if (document.querySelector('.xat-avisos')) fallos.push('la pausa de tres fallos puso un aviso en la página');
         return fallos;
       },
     },
@@ -1695,6 +1725,10 @@
         const pedidas = new Set(c.peticiones.map(({ id }) => id));
         for (const id of ['r7', 'r8', 'r9']) if (pedidas.has(c.numero(id))) fallos.push(`${id} se pidió después de dos pausas seguidas sin ningún éxito`);
         for (let i = 1; i <= 9; i++) if (!c.originalVisible(`r${i}`) || c.cajaDe(`r${i}`)) fallos.push(`r${i} no quedó como estaba`);
+        const avisos = c.avisosVisibles();
+        if (avisos.length !== 1 || !avisos[0].includes('X no está traduciendo nada') || !avisos[0].includes('Recarga la página más tarde')) {
+          fallos.push(`el paro por fallos debe verse en la página con un aviso que pida recargar más tarde, y hay ${JSON.stringify(avisos)}`);
+        }
         return fallos;
       },
     },
@@ -1845,17 +1879,23 @@
       api(id, ruta) {
         if (ruta !== 'grok') return { estado: 500 };
         if (id === ctx.numero('meta')) return { cuerpo: JSON.stringify({ result: { text: 'Please provide the text to translate.' } }) };
-        return { cuerpo: `data:${btoa(JSON.stringify({ result: { text: 'ES: Wrapped in base64.' } }))}` };
+        // Bytes que no son UTF-8 (la «ó» en Latin-1): leídos a la fuerza saldría «Traducci�n».
+        if (id === ctx.numero('rota')) return { cuerpo: `data:${btoa(JSON.stringify({ result: { text: 'ES: Traducción rota.' } }))}` };
+        // Como X: el JSON va en UTF-8 y el base64 cifra sus bytes. Tildes, eñes, comillas y un emoji.
+        const json = JSON.stringify({ result: { text: 'ES: Traducción con eñes, «comillas» y 🙂.' } });
+        return { cuerpo: `data:${btoa(String.fromCharCode(...new TextEncoder().encode(json)))}` };
       },
       async ejecutar(c) {
         c.crearPublicacion({ id: 'meta', boton: 'ninguno', texto: 'A reply the model did not translate.' });
         c.crearPublicacion({ id: 'cifrada', boton: 'ninguno', texto: 'Wrapped in base64.' });
+        c.crearPublicacion({ id: 'rota', boton: 'ninguno', texto: 'Wrapped in broken base64.' });
         await c.avanzar(3500);
       },
       comprobar(c) {
         const fallos = [];
         if (c.cajaDe('meta') || !c.originalVisible('meta')) fallos.push('la respuesta que no es una traducción se pintó como si lo fuera');
-        if (c.traduccionDe('cifrada') !== 'ES: Wrapped in base64.') fallos.push(`la respuesta cifrada no se descifró («${c.traduccionDe('cifrada')}”)`);
+        if (c.traduccionDe('cifrada') !== 'ES: Traducción con eñes, «comillas» y 🙂.') fallos.push(`la respuesta cifrada no se descifró bien («${c.traduccionDe('cifrada')}”)`);
+        if (c.cajaDe('rota') || !c.originalVisible('rota')) fallos.push(`una respuesta cifrada que no es UTF-8 se pintó («${c.traduccionDe('rota')}”)`);
         return fallos;
       },
     },
@@ -2039,7 +2079,9 @@
       c.crearPublicacion({ id: 'r1', boton: 'ninguno', texto: 'Almost out of quota.' });
       c.crearPublicacion({ id: 'r2', boton: 'ninguno', texto: 'Asked after the window resets.' });
       c.crearPublicacion({ id: 'r3', boton: 'ninguno', texto: 'Asked at the usual pace.' });
-      await c.avanzar(8000);
+      await c.avanzar(1500);
+      c.memo.avisosEnPausa = c.avisosVisibles();
+      await c.avanzar(6500);
     },
     comprobar(c) {
       const fallos = [];
@@ -2056,6 +2098,11 @@
         }
       }
       if (c.traduccionDe('r3') !== 'ES: Asked at the usual pace.') fallos.push(`r3 no está traducida («${c.traduccionDe('r3')}»)`);
+      const [enPausa, ...sobran] = c.memo.avisosEnPausa;
+      if (!enPausa || sobran.length || !enPausa.includes('queda poco de su límite de traducciones') || !/Sigue sola hacia las \d{2}:\d{2}\./.test(enPausa)) {
+        fallos.push(`mientras se espera al reinicio debe verse un aviso con la hora a la que sigue, y hay ${JSON.stringify(c.memo.avisosEnPausa)}`);
+      }
+      if (c.avisosVisibles().length) fallos.push(`tras el reinicio, el aviso sigue a la vista: ${JSON.stringify(c.avisosVisibles())}`);
       return fallos;
     },
   },
@@ -2135,6 +2182,128 @@
       };
       comprobarBloque('r1', '19px', '24px', 'Georgia', '500', '0.4px');
       comprobarBloque('r2', '22px', '28px', 'Verdana', '700', 'normal');
+      return fallos;
+    },
+  },
+  });
+
+  // ---- Aviso en la página y diagnóstico al cambiar de hilo (v2.3.0) ---------------------
+
+  Object.assign(escenarios, {
+
+  // X es una aplicación de una sola página: pasar a otro hilo no recarga nada. El diagnóstico vuelve
+  // a salir para la página a la que se llega, y cuenta lo que hay en ella.
+  diagnosticoAlNavegar: {
+    sesion: true,
+    ajustes: { DIAGNOSTICO_MS: 500 },
+    avisosEsperados: ['bloques de texto 1 ·', 'bloques de texto 2 ·'],
+    async ejecutar(c) {
+      c.crearPublicacion({ id: 'h1', boton: 'ninguno', texto: 'The first thread.' });
+      await c.avanzar(1200);
+      history.pushState(null, '', `/usuario/status/777${location.search}`);
+      c.sustituirPor(['h2', 'h3'], 'ninguno');
+      await c.avanzar(1500);
+    },
+    comprobar: () => [],
+  },
+
+  // Cada pausa avisa en la página y se retira al acabar, también la segunda: que la primera ya
+  // avisara no la calla.
+  segundaPausa: {
+    sesion: true,
+    ajustes: { TOPE_VENTANA: 1, TOPE_VENTANA_MS: 1500, PARADA_MS: 50, DIAGNOSTICO_MS: 60000 },
+    api: { latenciaMs: 50 },
+    async ejecutar(c) {
+      for (let i = 1; i <= 3; i++) c.crearPublicacion({ id: `r${i}`, boton: 'ninguno', texto: `Reply number ${i}.` });
+      // r1 sale enseguida; r2 espera hasta 1,5 s después de r1 (hacia 1,6 s) y r3 hasta 1,5 s después de r2 (hacia 3,1 s).
+      const muestras = [];
+      for (const ms of [1100, 800, 800, 900]) {
+        await c.avanzar(ms);
+        muestras.push(c.avisosVisibles().length);
+      }
+      c.memo.muestras = muestras;
+    },
+    comprobar(c) {
+      const fallos = [];
+      if (JSON.stringify(c.memo.muestras) !== JSON.stringify([1, 0, 1, 0])) {
+        fallos.push(`avisos a la vista a 1,1 s, 1,9 s, 2,7 s y 3,6 s: ${JSON.stringify(c.memo.muestras)}, y deben ser [1,0,1,0]: cada pausa avisa y se retira al acabar`);
+      }
+      if (c.traduccionDe('r3') !== 'ES: Reply number 3.') fallos.push(`r3 no llegó a traducirse tras las dos pausas («${c.traduccionDe('r3')}”)`);
+      return fallos;
+    },
+  },
+
+  // Un paro que pide algo a quien navega se ve en la página: un aviso abajo y por encima de X que no
+  // roba el foco, se anuncia a los lectores de pantalla y se cierra con su botón. Al cerrarlo con el
+  // teclado el foco vuelve a donde estaba, y no sale otra vez mientras dure el mismo paro.
+  avisoSeCierra: {
+    sesion: true,
+    ajustes: { TOPE_PAGINA: 1, DIAGNOSTICO_MS: 60000 },
+    api: { latenciaMs: 50 },
+    async ejecutar(c) {
+      const anuncios = [];
+      document.ariaNotify = (texto) => { anuncios.push(texto); };
+      c.memo.anuncios = anuncios;
+      const previo = document.createElement('button');
+      previo.textContent = 'Un botón de X';
+      document.querySelector('main').prepend(previo);
+      previo.focus();
+      c.crearPublicacion({ id: 'r1', boton: 'ninguno', texto: 'First reply.' });
+      c.crearPublicacion({ id: 'r2', boton: 'ninguno', texto: 'Second reply, over the cap.' });
+      await c.avanzar(2500);
+      const region = document.querySelector('.xat-avisos');
+      const cerrar = document.querySelector('.xat-aviso-cerrar');
+      const caja = region?.getBoundingClientRect();
+      const tamano = cerrar?.getBoundingClientRect();
+      c.memo.abierto = {
+        avisos: c.avisosVisibles(),
+        rol: region?.getAttribute('role'),
+        nombre: region?.getAttribute('aria-label'),
+        focoQuieto: document.activeElement === previo,
+        boton: cerrar && { nombre: cerrar.getAttribute('aria-label'), tipo: cerrar.type, ancho: tamano.width, alto: tamano.height },
+        posicion: caja && {
+          abajo: Math.round(innerHeight - caja.bottom),
+          descentrado: Math.round(caja.left + caja.width / 2 - innerWidth / 2),
+          encima: region.contains(document.elementFromPoint(caja.left + caja.width / 2, caja.top + caja.height / 2)),
+        },
+      };
+      // Con el teclado: el foco llega al botón de cerrar y lo pulsa.
+      cerrar?.focus();
+      c.cerrarAviso();
+      await c.avanzar(50);
+      c.memo.cerrado = { avisos: c.avisosVisibles(), region: !!document.querySelector('.xat-avisos'), focoDevuelto: document.activeElement === previo };
+      c.crearPublicacion({ id: 'r3', boton: 'ninguno', texto: 'Third reply, still over the cap.' });
+      c.irA('r3');
+      await c.avanzar(2000);
+      c.memo.alFinal = c.avisosVisibles();
+    },
+    comprobar(c) {
+      const fallos = [];
+      const { abierto, cerrado, alFinal, anuncios } = c.memo;
+      if (abierto.avisos.length !== 1 || !abierto.avisos[0].startsWith('X AutoTranslate: ')) {
+        fallos.push(`al parar debe verse un aviso de X AutoTranslate, y hay ${JSON.stringify(abierto.avisos)}`);
+      }
+      if (abierto.rol !== 'region' || abierto.nombre !== 'Avisos de X AutoTranslate') {
+        fallos.push(`el aviso debe ir en una región con nombre, y tiene rol «${abierto.rol}» y nombre «${abierto.nombre}»`);
+      }
+      if (!abierto.focoQuieto) fallos.push('el aviso robó el foco al aparecer');
+      if (!abierto.boton) {
+        fallos.push('el aviso no tiene botón para cerrarlo');
+      } else {
+        if (abierto.boton.nombre !== 'Cerrar aviso de X AutoTranslate' || abierto.boton.tipo !== 'button') {
+          fallos.push(`el botón de cerrar se llama «${abierto.boton.nombre}» (tipo ${abierto.boton.tipo})`);
+        }
+        if (abierto.boton.ancho < 24 || abierto.boton.alto < 24) fallos.push(`el botón de cerrar mide ${abierto.boton.ancho}×${abierto.boton.alto} px y debe medir al menos 24×24`);
+      }
+      const p = abierto.posicion;
+      if (!p || p.abajo <= 0 || p.abajo > 120 || Math.abs(p.descentrado) > 1 || !p.encima) {
+        fallos.push(`el aviso debe verse abajo, centrado y por encima de la página: ${JSON.stringify(p)}`);
+      }
+      if (JSON.stringify(anuncios) !== JSON.stringify(abierto.avisos)) fallos.push(`el aviso debe anunciarse una vez y con su texto, y se anunció ${JSON.stringify(anuncios)}`);
+      if (cerrado.avisos.length || cerrado.region) fallos.push('el botón de cerrar no quitó el aviso de la página');
+      if (!cerrado.focoDevuelto) fallos.push('al cerrar el aviso con el teclado, el foco no volvió a donde estaba');
+      if (alFinal.length) fallos.push(`el aviso cerrado volvió a salir con el mismo paro: ${JSON.stringify(alFinal)}`);
+      if (c.peticiones.length !== 1) fallos.push(`se hicieron ${c.peticiones.length} peticiones y el tope de página es 1`);
       return fallos;
     },
   },
