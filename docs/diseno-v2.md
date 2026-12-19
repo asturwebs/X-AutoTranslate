@@ -170,6 +170,14 @@ Salieron de la auditoría del 19-dic. Lo que no cambia: cómo se pide, el techo,
 2. **Tildes en las respuestas cifradas.** X a veces manda la respuesta en base64 con el prefijo `data:`. El base64 lleva los bytes del JSON en UTF-8, pero `atob()` devuelve un carácter por byte, y una traducción podía salir «TraducciÃ³n». Ahora los bytes se leen como UTF-8 (`TextDecoder` con `fatal`). Si no son UTF-8 válido, no se pinta nada: antes no traducir que pintar caracteres rotos.
 3. **Diagnóstico al cambiar de hilo.** X no recarga la página al navegar, así que el diagnóstico de los 5 s describía solo el primer hilo. El observador de cambios compara la ruta (`location.pathname`) en cada tanda. Cuando cambia, el diagnóstico se programa otra vez para 5 s después, y una navegación nueva antes de ese momento lo aplaza. No hace falta la Navigation API: X redibuja al navegar, así que el observador se entera siempre.
 
+## Cuando X traduce después (19-dic-2026, v2.3.1)
+
+Con la 2.3.0 en la X real salían publicaciones traducidas dos veces: la caja de la extensión y, debajo, la barra y la traducción de X. En la página nueva X traduce sola muchas respuestas, a su ritmo, y a veces cuando la extensión ya puso la suya. Una sonda de estructura sobre cuatro publicaciones dobladas (sin textos) enseñó cómo lo hace X: **quita el texto original** (el que escondía nuestra caja), pone detrás su barra («Mostrar original», «Acerca de la traducción automática») y su traducción, en un elemento **sin `lang`**. Sin `lang` la extensión ya no ve ningún bloque en esa publicación y su caja se quedaba huérfana.
+
+Decisión: **la caja se va con el texto al que sustituía.** Cuando en una tanda de cambios X quita algo, se retiran las cajas cuyo texto ya no está en el documento. Es el invariante al revés del de siempre: si X borra la caja, el original vuelve a verse; si X borra el original, la caja se va. Queda la traducción de X, que es la regla de toda la v2: lo que X tradujo no se toca. Si X vuelve a poner el mismo texto, la traducción se repone desde la memoria sin pedirla otra vez.
+
+Sin resolver: cada publicación doblada gastó una petición del cupo que X habría traducido igual. No se sabe cuánto tarda X en traducir sola ni si lo hace con todas las respuestas a la vista. Antes de cambiar el ritmo (esperar más en la página nueva para que X vaya primero) hay que medirlo en la X real.
+
 ## Verificado en la X real y lo que falta
 
 1. **Verificado.** Las tres rutas responden con la sesión de quien navega; X no exige `x-client-transaction-id`.
@@ -180,3 +188,4 @@ Salieron de la auditoría del 19-dic. Lo que no cambia: cómo se pide, el techo,
 6. **Medido el límite** (100 y 187 por ventana de 15 minutos, debajo de los topes); **falta** ver en uso real cuánto consume la propia X de ese cupo.
 7. **Verificado (19-dic-2026).** La 2.2.0 traduce en la X real con la página nueva, en la web app de X del mantenedor.
 8. **Verificado en parte (19-dic-2026).** La 2.3.0 traduce en la X real y el diagnóstico sale en cada cambio de página: siete líneas `Página:` en una sesión del mantenedor, con el cupo de X bajando de 99 a 87. **Falta:** ver un aviso de paro de verdad (en esa sesión no se llegó a ningún tope) y una respuesta cifrada con tildes. El aspecto del aviso solo se ha visto en capturas de la bancada, sobre fondo claro y oscuro.
+9. **Falta:** ver la 2.3.1 en la X real: que ninguna publicación sale traducida dos veces.

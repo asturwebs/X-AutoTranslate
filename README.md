@@ -13,7 +13,7 @@ La traducción automática de X no llega a todo. Cuando se escribió la extensi�
 ## Qué hace
 
 - Según scrolleas, traduce al español cada publicación visible que X dejó sin traducir.
-- Lo que X ya tradujo sola (lleva su «Mostrar original») lo deja como está, y si vuelves al original con ese botón de X, esa publicación no la toca.
+- Lo que X ya tradujo sola (lleva su «Mostrar original») lo deja como está, y si vuelves al original con ese botón de X, esa publicación no la toca. Si X traduce una publicación después de que la extensión pusiera su traducción, quita la suya y deja la de X: nunca salen las dos.
 - Si X pone un enlace «Traducir publicación», lo pulsa.
 - Si no pone nada (es lo que pasa en las respuestas), le pide a X su traducción, a su propio servicio de traducción y con tu sesión, y la pone en el sitio del original, con la misma letra que el texto de X y una barra «Traducido del inglés · Mostrar original».
 - Con «Mostrar original» vuelves al texto de X; con «Mostrar traducción», a la traducción. Lo que devuelves al original no se vuelve a traducir en esa página.
@@ -49,8 +49,9 @@ Si crees que has encontrado un agujero, dínoslo en privado en vez de en un issu
 
 ## Estado
 
-**v2.3.0, probada en la X real el 19-dic-2026:** traduce y el diagnóstico de la consola sale en cada hilo. El aviso de paro solo sale al llegar a un tope o si X falla, y en la X real aún no ha salido: está comprobado en la bancada.
+**v2.3.1 en `main`, pendiente de probar en la X real.** La última publicada es la 2.3.0, probada en la X real el 19-dic-2026: traduce y el diagnóstico de la consola sale en cada hilo. El aviso de paro solo sale al llegar a un tope o si X falla, y en la X real aún no ha salido: está comprobado en la bancada.
 
+- La 2.3.1 arregla las publicaciones que salían traducidas dos veces (la traducción de la extensión y, debajo, la de X) cuando X las traducía después.
 - La 2.3.0 traduce igual que la 2.2.0. Añade el aviso en la página cuando la extensión se para, arregla las tildes de las respuestas que X manda cifradas y repite el diagnóstico de la consola al cambiar de hilo.
 - Entre el 27-nov y el 19-dic de 2026 X estrenó una página nueva. En ella, **las versiones anteriores a la 2.2.0 no traducen nada**, sin avisar: si tienes una, actualiza. No se sabe si la página nueva ya la tiene todo el mundo.
 - La 2.2.0 reconoce las dos páginas, la de noviembre y la nueva, y trae los topes de la 2.1.0 (90 traducciones cada 15 minutos y 500 por página).
