@@ -165,3 +165,4 @@ Sin datos todavía: si una cita en la página nueva lleva contenedor propio (si 
 4. **Verificado.** La llamada a `api.x.com` pasa desde el navegador.
 5. **Falta:** el aspecto de la barra propia junto a la de X, en tema oscuro y claro.
 6. **Medido el límite** (100 y 187 por ventana de 15 minutos, debajo de los topes); **falta** ver en uso real cuánto consume la propia X de ese cupo.
+7. **Verificado (19-dic-2026).** La 2.2.0 traduce en la X real con la página nueva, en la web app de X del mantenedor.

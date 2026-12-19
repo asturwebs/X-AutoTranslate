@@ -47,7 +47,7 @@ Si crees que has encontrado un agujero, dínoslo en privado en vez de en un issu
 
 ## Estado
 
-**v2.2.0.** Probada contra una página que simula a X, con un servicio de traducción falso, en sus dos versiones: la de noviembre de 2026 y la de diciembre. Su forma de pedir la traducción se comprobó con una sesión real de X el 26-nov-2026, y la 2.0.0, la 2.0.1 y la 2.0.2 se usaron en la X real. Entre el 27-nov y el 19-dic X estrenó una página nueva, en la que esas versiones no traducen nada; no se sabe si ya la tiene todo el mundo. La 2.2.0 reconoce las dos (la nueva, a partir de su estructura real del 19-dic-2026) y aún no se ha probado en la X real. Si no traduce, mira [Si no traduce](#si-no-traduce).
+**v2.2.0.** Probada contra una página que simula a X, con un servicio de traducción falso, en sus dos versiones: la de noviembre de 2026 y la de diciembre. Su forma de pedir la traducción se comprobó con una sesión real de X el 26-nov-2026, y la 2.0.0, la 2.0.1 y la 2.0.2 se usaron en la X real. Entre el 27-nov y el 19-dic X estrenó una página nueva, en la que esas versiones no traducen nada; no se sabe si ya la tiene todo el mundo. La 2.2.0 reconoce las dos (la nueva, a partir de su estructura real del 19-dic-2026) y traduce en la X real con la página nueva: probada el 19-dic-2026. Si no traduce, mira [Si no traduce](#si-no-traduce).
 
 ## Instalación
 
