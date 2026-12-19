@@ -1,7 +1,8 @@
 /* X AutoTranslate: caja de traducción propia. Lo inyecta el manifiesto junto con content.js. */
 
-/* El original solo se esconde mientras nuestra caja está delante. */
-div[data-testid="tweetText"][data-xat="traducido"] {
+/* El original solo se esconde mientras nuestra caja está delante. Sirve para las dos páginas
+   de X: content.js solo pone estas marcas en un bloque de texto que ya tiene su caja. */
+[data-xat="traducido"][data-xat-id] {
   display: none;
 }
 

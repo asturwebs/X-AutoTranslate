@@ -138,6 +138,25 @@ Con lo que salga se fijan las reglas 1, 3 y la sección «Cómo se pide a X» an
 
 Con ese resultado la sonda ya no hace falta y se quitó del código.
 
+## La página nueva de X (19-dic-2026, v2.2.0)
+
+Entre el 27-nov (la 2.0.2 traducía en la X real) y el 19-dic X estrenó una página nueva, y en ella la extensión no encuentra nada: en la consola, `bloques de texto 0`. Dos sondas de estructura en la X real del mantenedor (solo etiquetas, atributos y la forma de los enlaces, sin textos) enseñaron cómo es ahora:
+
+- Cada publicación es un `div role="article"` con su ruta en **`data-href`** (`/usuario/status/<número>`), y dentro, un `<article role="none">`. Los `<article>` siguen existiendo, pero ya no hay ningún `data-testid`.
+- El texto es un elemento con `lang` (y `dir="auto"` si no está traducido). Lo que X tradujo lleva el texto con `lang` del idioma de la interfaz y un botón «Mostrar original», junto a «Acerca de la traducción automática».
+- La hora sigue siendo un enlace a `/status/<número>`, pero sin `<time>`.
+
+Decisiones (las dos páginas conviven: X estrena por partes y la antigua puede seguir saliendo a otros):
+
+1. **Página antigua o nueva, por bloque.** Si el artículo tiene bloques `data-testid="tweetText"`, todo sigue como antes. Si no, sus bloques son los elementos con `lang` más externos del artículo que no son nuestros (nuestra caja también lleva `lang`) ni van dentro de un enlace (el título de una tarjeta).
+2. **Identidad en la página nueva:** la ruta de la publicación (`data-href`) del contenedor más cercano. A prueba de fallo: solo si ese contenedor tiene **un único bloque de texto propio** y **ningún enlace propio a otra publicación**. Lo que va dentro de otro contenedor con su `data-href` (una cita con contenedor propio) es de esa otra publicación y no cuenta. Una cita sin contenedor propio deja la publicación sin identificar: no se traduce, ni ella ni la cita.
+3. **Ya traducido por X en la página nueva:** su «Mostrar original» en la publicación, esté donde esté. El texto queda además en el idioma de la interfaz, que ya se descartaba.
+4. **Vuelta al original con el botón de X:** la publicación se marca como devuelta por la ruta de su contenedor, sin buscar el bloque que sigue al botón.
+5. **Reutilización:** el observador de cambios vigila también `href` y `data-href`, porque X puede reutilizar una publicación cambiando solo su ruta.
+6. **La regla que esconde el original** ya no depende de `data-testid`: va por las marcas que solo se ponen junto a la caja.
+
+Sin datos todavía: si una cita en la página nueva lleva contenedor propio (si no, no se traduce: nunca se traduce mal) y si X sigue poniendo un botón «Traducir publicación» en alguna publicación.
+
 ## Verificado en la X real y lo que falta
 
 1. **Verificado.** Las tres rutas responden con la sesión de quien navega; X no exige `x-client-transaction-id`.

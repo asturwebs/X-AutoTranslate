@@ -8,6 +8,17 @@ Cada build que se cargue en Chrome lleva su número. Se ve en `chrome://extensio
 
 Nada.
 
+## [2.2.0] - 2026-12-19
+
+Vuelve a traducir en la página nueva de X (vista el 19-dic-2026).
+
+### Corregido
+
+- **X cambió su página y la extensión dejó de traducir sin avisar.** El texto de cada publicación ya no lleva la marca que buscaba y la hora ya no es un `<time>`, así que no encontraba nada que traducir: la consola decía `bloques de texto 0`. Ahora reconoce las dos páginas, la de noviembre y la nueva. En la nueva, cada publicación lleva su ruta en su contenedor (`data-href`) y la extensión la toma de ahí.
+- A prueba de fallo, como siempre: en la página nueva, una publicación sin ruta, con dos textos propios o con un enlace a otra publicación dentro (una cita sin contenedor propio) no se traduce.
+- Lo que X ya tradujo en la página nueva (su «Mostrar original») no se toca, y si vuelves al original con ese botón de X, esa publicación no se pide.
+- Si X reutiliza una publicación cambiando solo su ruta o su enlace, la traducción de la anterior se quita.
+
 ## [2.1.0] - 2026-12-19
 
 Traduce más sin pasarse del límite que declara X.

@@ -174,9 +174,29 @@
     return cacheIdioma.idioma;
   }
 
+  // X tiene dos páginas. En la de noviembre de 2026, el texto de cada publicación lleva
+  // data-testid="tweetText" y su enlace permanente envuelve un <time>. En la nueva (vista en la
+  // X real el 19-dic-2026) no hay data-testid: cada publicación es un `role="article"` con su
+  // ruta en `data-href` (/usuario/status/<número>) y su texto es un elemento con `lang`.
+  const BLOQUE_ANTIGUO = '[data-testid="tweetText"]';
+  const PUBLICACION_NUEVA = '[role="article"][data-href]';
+
+  // En la página nueva, un bloque de texto es un elemento con `lang` que no es nuestro, que no
+  // va dentro de un enlace y que no está dentro de otro elemento con `lang` de `raiz`.
+  function esBloqueNuevo(el, raiz) {
+    if (esNuestro(el) || el.closest('a')) return false;
+    const encima = el.parentElement?.closest('[lang]');
+    return !encima || !raiz.contains(encima);
+  }
+
   // Bloques de texto de un artículo, en orden. El primero es el post; los demás son citas o
   // tarjetas dentro de él.
-  const bloquesDe = (articulo) => [...articulo.querySelectorAll('[data-testid="tweetText"]')];
+  function bloquesDe(articulo) {
+    const antiguos = articulo.querySelectorAll(BLOQUE_ANTIGUO);
+    if (antiguos.length) return [...antiguos];
+    return [...articulo.querySelectorAll('[lang]')]
+      .filter((el) => el.closest('article') === articulo && esBloqueNuevo(el, articulo));
+  }
 
   // La caja propia de un bloque que no es el post: el ancestro más cercano, dentro del artículo,
   // que no contiene al post. No hace falta que lleve role="link".
@@ -190,7 +210,8 @@
     return caja && caja !== articulo ? caja : null;
   }
 
-  const identificadorEn = (enlace) => enlace?.getAttribute('href')?.match(/\/status\/(\d+)/)?.[1] ?? '';
+  const identificadorDeRuta = (ruta) => ruta?.match(/\/status\/(\d+)/)?.[1] ?? '';
+  const identificadorEn = (enlace) => identificadorDeRuta(enlace?.getAttribute('href'));
 
   // Enlaces permanentes de `raiz`: los que envuelven un <time>.
   const enlacesPermanentesEn = (raiz) => [...raiz.querySelectorAll('a[href*="/status/"]')]
@@ -201,6 +222,7 @@
   //  · Una cita solo se identifica por un enlace de su propia caja: nunca por el del post.
   //  · El post, por su enlace con `time` fuera de las cajas de sus citas.
   function idDe(nodo) {
+    if (!nodo.matches(BLOQUE_ANTIGUO)) return idEnPaginaNueva(nodo);
     const articulo = nodo.closest('article');
     if (!articulo) return '';
     const bloques = bloquesDe(articulo);
@@ -215,6 +237,21 @@
     return identificadorEn(propio);
   }
 
+  // Página nueva: la ruta de su publicación. A prueba de fallo: solo si la publicación tiene un
+  // único bloque de texto propio y ningún enlace propio a otra publicación. Una cita sin
+  // contenedor propio haría imposible saber de quién es cada texto; con contenedor propio, la
+  // cita es otra publicación y lo suyo no cuenta aquí.
+  function idEnPaginaNueva(nodo) {
+    const publicacion = nodo.closest(PUBLICACION_NUEVA);
+    const id = identificadorDeRuta(publicacion?.getAttribute('data-href'));
+    if (!id) return '';
+    const propios = (selector) => [...publicacion.querySelectorAll(selector)]
+      .filter((el) => el.closest(PUBLICACION_NUEVA) === publicacion);
+    if (propios('[lang]').filter((el) => esBloqueNuevo(el, publicacion)).length !== 1) return '';
+    if (propios('a[href*="/status/"]').some((enlace) => identificadorEn(enlace) !== id)) return '';
+    return id;
+  }
+
   const idDelArticulo = (articulo) => {
     const bloques = bloquesDe(articulo);
     return bloques[0] ? idDe(bloques[0]) : '';
@@ -227,6 +264,14 @@
   // original» delante del texto. El bloque conserva el idioma original, así que `lang` no basta
   // para saberlo. ¿Hay un «Mostrar original» de X entre el bloque de texto anterior y este?
   function traducidoPorX(nodo) {
+    if (!nodo.matches(BLOQUE_ANTIGUO)) {
+      // Página nueva: X pone su «Mostrar original» en la publicación, donde sea, y deja el texto
+      // traducido en el idioma de la interfaz. Basta con el control para no tocarla.
+      const publicacion = nodo.closest(PUBLICACION_NUEVA);
+      return !!publicacion && [...publicacion.querySelectorAll('button, [role="button"], span')]
+        .some((control) => control.closest(PUBLICACION_NUEVA) === publicacion && !esNuestro(control)
+          && ETIQUETAS_ORIGINAL.has(etiqueta(control)));
+    }
     const articulo = nodo.closest('article');
     if (!articulo) return false;
     const bloques = bloquesDe(articulo);
@@ -1040,6 +1085,16 @@
     try {
       const tocados = cajasVivas.size ? new Set() : null;
       for (const mutacion of mutaciones) {
+        if (mutacion.type === 'attributes') {
+          // X puede reutilizar una publicación cambiando solo su ruta o su enlace.
+          const objetivo = mutacion.target;
+          const propio = objetivo.closest('article');
+          for (const article of propio ? [propio] : objetivo.querySelectorAll('article')) {
+            sucios.add(article);
+            if (tocados) tocados.add(article);
+          }
+          continue;
+        }
         if (mutacion.type === 'characterData') {
           const article = articuloDe(mutacion.target);
           if (article) {
@@ -1069,7 +1124,7 @@
     } catch (error) {
       console.warn('[X AutoTranslate] No se pudo procesar un cambio de la página:', error?.message);
     }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributeFilter: ['href', 'data-href'] });
 
   // Con la pestaña en segundo plano no se pide nada; al volver, sigue.
   document.addEventListener('visibilitychange', () => {
@@ -1092,7 +1147,7 @@
   function diagnosticar() {
     const cuenta = { deX: 0, destino: 0, sinIdioma: 0, sinEnlace: 0, devueltas: 0, traducidas: 0 };
     let bloques = 0;
-    for (const nodo of document.querySelectorAll('article [data-testid="tweetText"]')) {
+    for (const nodo of [...document.querySelectorAll('article')].flatMap(bloquesDe)) {
       bloques += 1;
       if (cajas.has(nodo)) {
         if (cajas.get(nodo).getAttribute('data-xat-vista') === 'original') cuenta.devueltas += 1;
@@ -1136,8 +1191,10 @@
     const article = boton.closest('article');
     if (!article || !esBotonOriginal(boton)) return;
     revertidos.set(article, idDelArticulo(article));
-    const bloque = bloqueDespuesDe(boton, article);
-    const id = bloque ? idDe(bloque) : '';
+    // En la página nueva la publicación lleva su ruta; en la antigua, la del bloque que sigue.
+    const publicacion = boton.closest(PUBLICACION_NUEVA);
+    const bloque = publicacion ? null : bloqueDespuesDe(boton, article);
+    const id = publicacion ? identificadorDeRuta(publicacion.getAttribute('data-href')) : (bloque ? idDe(bloque) : '');
     if (id) devueltas.add(id);
   }, true);
 

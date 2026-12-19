@@ -47,7 +47,7 @@ Si crees que has encontrado un agujero, dínoslo en privado en vez de en un issu
 
 ## Estado
 
-**v2.1.0.** Probada contra una página que simula a X, con un servicio de traducción falso. Su forma de pedir la traducción se comprobó con una sesión real de X el 26-nov-2026, y la 2.0.0, la 2.0.1 y la 2.0.2 se usan en la X real: las respuestas de un hilo se traducen al bajar. La 2.1.0 solo sube los topes (ver [Tu cuenta, por delante](#tu-cuenta-por-delante)) y aún no se ha probado en la X real. Si no traduce, mira [Si no traduce](#si-no-traduce).
+**v2.2.0.** Probada contra una página que simula a X, con un servicio de traducción falso, en sus dos versiones: la de noviembre de 2026 y la de diciembre. Su forma de pedir la traducción se comprobó con una sesión real de X el 26-nov-2026, y la 2.0.0, la 2.0.1 y la 2.0.2 se usaron en la X real. Entre el 27-nov y el 19-dic X estrenó una página nueva, en la que esas versiones no traducen nada; no se sabe si ya la tiene todo el mundo. La 2.2.0 reconoce las dos (la nueva, a partir de su estructura real del 19-dic-2026) y aún no se ha probado en la X real. Si no traduce, mira [Si no traduce](#si-no-traduce).
 
 ## Instalación
 
@@ -72,7 +72,8 @@ Para quitarla, «Quitar» en esa misma página. Para actualizarla, descomprime e
 3. Recarga la página.
 4. Busca la línea que empieza por `[X AutoTranslate] Página:`. Empieza con **la versión que tienes cargada** (por ejemplo `v2.0.2`): si no es la que esperabas, la extensión no llegó a recargarse. El resto cuenta lo que hay en la página y explica casi todos los casos:
    - `cupo de X en esta ventana`: cuántas peticiones le quedan a tu cuenta en la ventana en curso (unos 15 minutos). Baja y no sube hasta que pasa el rato.
-   - `sin enlace permanente` sube y no se traduce nada: X cambió dónde pone el enlace de cada publicación. Abre un issue con esa línea.
+   - `bloques de texto 0` con publicaciones a la vista: X cambió su página y la extensión no encuentra el texto de las publicaciones. Abre un issue con esa línea.
+   - `sin enlace permanente` sube y no se traduce nada: X cambió dónde pone el enlace o la ruta de cada publicación. Abre un issue con esa línea.
    - `ya traducidas por X`: se quedan como están, X las tradujo.
    - `en el idioma de la interfaz`: no hace falta traducirlas.
    - `pedidas` y `traducidas` se quedan en 0 con candidatos en pantalla: mira si hay algún aviso de los de abajo.
