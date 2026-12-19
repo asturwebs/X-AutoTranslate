@@ -8,6 +8,16 @@ Cada build que se cargue en Chrome lleva su número. Se ve en `chrome://extensio
 
 Nada.
 
+## [2.1.0] - 2026-12-19
+
+Traduce más sin pasarse del límite que declara X.
+
+### Cambiado
+
+- **Tope por ventana:** 90 traducciones cada 15 minutos por pestaña, por debajo de las 100 que X permite en ese tiempo y con la misma reserva de 10 que deja el cupo. Antes, 300 por hora.
+- **Tope por página:** 500 traducciones desde que se abre o se recarga la pestaña, igual que las que caben en memoria. Antes, 60, y como X no recarga la página al pasar de un hilo a otro, la extensión dejaba de traducir tras unos pocos hilos.
+- El ritmo, la reserva del cupo de X, la pausa con la pestaña oculta y los paros no cambian.
+
 ## [2.0.2] - 2026-11-27
 
 No cambia cómo traduce. Esta versión acaba lo que quedaba suelto: lo que la extensión dice de sí misma, cómo se cortan sus peticiones y cómo se comprueba todo.

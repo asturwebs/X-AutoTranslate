@@ -71,10 +71,11 @@ Fuente de este contrato: la documentación pública de `dfrnoch/liquidX` (leída
 
 ## Techo y paro
 
-Ratificados por el mantenedor el 26-nov-2026:
+Ratificados por el mantenedor el 26-nov-2026; los dos primeros, subidos el 19-dic-2026 (2.1.0) hasta lo que declara la propia X, sin pasar de ahí:
 
-- **Por página:** 60 publicaciones pedidas desde que se cargó la página. Al llegar no se pide ninguna más hasta que se recargue. Aviso una sola vez.
-- **Por hora y pestaña:** 300 publicaciones pedidas en los últimos 60 minutos. Al llegar se espera a que se libere la ventana. Aviso una sola vez.
+- **Por ventana y pestaña:** 90 publicaciones pedidas en cualquier tramo de 15 minutos. Al llegar se espera a que se libere la ventana. Aviso una sola vez. Copia el cupo que X declara en sus cabeceras para Grok (100 por ventana de unos 15 minutos) menos la misma reserva de 10 que deja el cupo, y vale también cuando X no manda cabeceras. Hasta la 2.0.2: 300 en los últimos 60 minutos.
+- **Por página:** 500 publicaciones pedidas desde que se cargó la página, igual que la memoria, para que una traducción pedida nunca se expulse ni se vuelva a pedir. X es una aplicación de una sola página: la «página» dura hasta recargar la pestaña, no un hilo. Al llegar no se pide ninguna más hasta que se recargue. Aviso una sola vez. Hasta la 2.0.2: 60, que en la práctica era el tope que mandaba.
+- **Lo que no cambia en la 2.1.0:** el ritmo (una petición cada vez, con un hueco sorteado de 600 a 1500 ms), la reserva del cupo, la pestaña oculta, el tratamiento del 429, el paro por permiso y el disyuntor. Que X no tome por automatizado este uso no se puede comprobar desde fuera: lo único medible es su cupo, y la extensión se queda por debajo.
 - **Pestaña oculta:** con la pestaña en segundo plano no se pide nada; al volver, sigue. Solo cuenta la pestaña oculta (`document.hidden`): una ventana tapada por otra no se detecta.
 - **Rechazo de permiso:** si todas las rutas responden 401 o 403 para una publicación, no se pide nada más hasta recargar la página. Aviso con la causa probable.
 - Cada cuenta («pedida») empieza con la primera petición de una publicación, y los reintentos no cuentan doble.

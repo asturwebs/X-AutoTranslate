@@ -60,12 +60,20 @@
     ...AJUSTES,
   });
 
-  // Techo de peticiones. Decisión del mantenedor, 26-nov-2026: la cuenta va por delante.
+  // Techo de peticiones. La cuenta va por delante (decisión del mantenedor, 26-nov-2026); el
+  // 19-dic-2026 ratificó subirlo hasta lo que declara la propia X, sin pasar de ahí:
+  //  · Ventana: X declara 100 traducciones por ventana de unos 15 minutos en su servicio de Grok
+  //    (cabeceras x-rate-limit-*, sonda del 26-nov-2026). Se piden 90 como mucho en cualquier
+  //    tramo de 15 minutos: los 10 que quedan son la misma reserva que deja el cupo
+  //    (CUPO_RESERVA) para la propia X y otras pestañas. Vale también si X no manda cabeceras.
+  //  · Página: dura hasta recargar la pestaña (X no recarga al navegar). Es un disyuntor de
+  //    sesión, igual a la memoria: así una traducción pedida nunca se expulsa ni se repide.
+  const MEMORIA = 500; // traducciones guardadas en esta pestaña
   const TOPE = Object.freeze({
-    PAGINA: AJUSTES.TOPE_PAGINA ?? 60,          // publicaciones pedidas desde que se cargó la página
-    HORA: AJUSTES.TOPE_HORA ?? 300,             // publicaciones pedidas en la ventana
-    VENTANA_MS: AJUSTES.TOPE_VENTANA_MS ?? 60 * 60 * 1000,
-    MEMORIA: 500,                               // traducciones guardadas en esta pestaña
+    MEMORIA,
+    PAGINA: AJUSTES.TOPE_PAGINA ?? MEMORIA,  // publicaciones pedidas desde que se cargó la página
+    VENTANA: AJUSTES.TOPE_VENTANA ?? 90,     // publicaciones pedidas en cualquier tramo de VENTANA_MS
+    VENTANA_MS: AJUSTES.TOPE_VENTANA_MS ?? 15 * 60 * 1000,
   });
 
   // ── Estado ─────────────────────────────────────────────────────────────────────────────
@@ -86,7 +94,7 @@
   const devueltas = new Set();      // publicaciones que quien navega devolvió al original
   const enCola = new Set();         // publicaciones con una tarea en cola: una sola por publicación
   const pedidas = new Set();        // publicaciones ya pedidas (para no contar dos veces)
-  const pedidasPorHora = [];        // momentos de la primera petición de cada publicación
+  const pedidasEnVentana = [];      // momentos de la primera petición de cada publicación
   let pedidasEnPagina = 0;
   let peticionEnVuelo = false;
   let paroPorPermiso = false;       // X rechazó las peticiones: nada más hasta recargar
@@ -469,13 +477,19 @@
         + 'hasta que se reinicie, para no pasarse de ese límite.');
       return cupoHasta - Date.now();
     }
-    while (pedidasPorHora.length && pedidasPorHora[0] + TOPE.VENTANA_MS <= performance.now()) pedidasPorHora.shift();
-    if (pedidasPorHora.length >= TOPE.HORA) {
-      avisar('tope-hora', `Tope de ${TOPE.HORA} traducciones por hora alcanzado: se espera a que pase el tiempo.`);
-      return pedidasPorHora[0] + TOPE.VENTANA_MS - performance.now();
+    while (pedidasEnVentana.length && pedidasEnVentana[0] + TOPE.VENTANA_MS <= performance.now()) pedidasEnVentana.shift();
+    if (pedidasEnVentana.length >= TOPE.VENTANA) {
+      avisar('tope-ventana', `Tope de ${TOPE.VENTANA} traducciones en ${duracion(TOPE.VENTANA_MS)} alcanzado: `
+        + 'se espera a que pase el tiempo.');
+      return pedidasEnVentana[0] + TOPE.VENTANA_MS - performance.now();
     }
     return 0;
   }
+
+  // «15 minutos»; por debajo del minuto (solo en la bancada), «2,5 segundos».
+  const duracion = (ms) => (ms >= 60000 && ms % 60000 === 0
+    ? `${ms / 60000} minuto${ms === 60000 ? '' : 's'}`
+    : `${(ms / 1000).toLocaleString('es')} segundos`);
 
   function avisar(clave, texto) {
     if (avisados.has(clave)) return;
@@ -494,7 +508,7 @@
       // Cada cuenta empieza con la primera petición; los reintentos no cuentan doble.
       pedidas.add(id);
       pedidasEnPagina += 1;
-      pedidasPorHora.push(empieza);
+      pedidasEnVentana.push(empieza);
     }
     let traduccion;
     let fallo = null;

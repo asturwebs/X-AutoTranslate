@@ -23,7 +23,7 @@ La traducción automática de X se activa por idioma y, en un hilo, se queda en 
 
 La extensión habla con X en tu nombre. Para no poner tu cuenta en riesgo:
 
-- **Techo:** 60 traducciones por página y 300 por hora y pestaña. Al llegar, para de pedir y lo dice en consola. X no recarga la página al pasar de un hilo a otro, así que las 60 se cuentan desde que abriste o recargaste la pestaña, no por hilo.
+- **Techo:** 90 traducciones cada 15 minutos por pestaña, por debajo de las 100 que permite X en ese tiempo, y 500 por página. Al llegar, para de pedir y lo dice en consola: con el de 15 minutos espera a que pase el tiempo, y con el de página hasta que recargues. X no recarga la página al pasar de un hilo a otro, así que las 500 se cuentan desde que abriste o recargaste la pestaña, no por hilo.
 - **Cupo de X:** X limita sus traducciones a **100 por ventana** (de unos 15 minutos, a juzgar por la hora de reinicio que da; medido el 26-nov-2026). Cuando quedan 10 o menos, la extensión deja de pedir hasta que la ventana se reinicia, para no chocar con ese límite. Aviso una sola vez.
 - **Pestaña oculta:** con la pestaña oculta (estás en otra) no pide nada hasta que vuelves a ella. Solo cuenta eso: una ventana tapada por otra no la detecta.
 - **Si X responde «demasiadas peticiones» (429):** espera lo que X diga y reintenta una sola vez.
@@ -47,7 +47,7 @@ Si crees que has encontrado un agujero, dínoslo en privado en vez de en un issu
 
 ## Estado
 
-**v2.0.2.** Probada contra una página que simula a X, con un servicio de traducción falso. Su forma de pedir la traducción se comprobó con una sesión real de X el 26-nov-2026, y la 2.0.0, la 2.0.1 y la 2.0.2 se usan en la X real: las respuestas de un hilo se traducen al bajar. La 2.0.2 no cambia cómo traduce. Si no traduce, mira [Si no traduce](#si-no-traduce).
+**v2.1.0.** Probada contra una página que simula a X, con un servicio de traducción falso. Su forma de pedir la traducción se comprobó con una sesión real de X el 26-nov-2026, y la 2.0.0, la 2.0.1 y la 2.0.2 se usan en la X real: las respuestas de un hilo se traducen al bajar. La 2.1.0 solo sube los topes (ver [Tu cuenta, por delante](#tu-cuenta-por-delante)) y aún no se ha probado en la X real. Si no traduce, mira [Si no traduce](#si-no-traduce).
 
 ## Instalación
 
@@ -82,7 +82,7 @@ Para quitarla, «Quitar» en esa misma página. Para actualizarla, descomprime e
    - *No hay sesión de X (falta la cookie ct0)*: no estás conectado a X en esa pestaña.
    - *X rechazó las peticiones de traducción (401 o 403…)*: sesión caducada, cuenta sin acceso al servicio o X cambió su clave pública. Recarga la página para volver a intentar.
    - *X no tradujo la publicación … HTTP 404 … Respondió: …*: X no conoce esa publicación o su servicio cambió; tras «Respondió:» va lo que contestó, en sus primeras 240 letras. Abre un issue con la línea entera.
-   - *Tope de … traducciones por página*: recarga la página. *… por hora*: espera un rato.
+   - *Tope de … traducciones por página*: recarga la página. *… en 15 minutos*: espera un rato.
    - *X está cerca de su límite de traducciones en esta ventana*: se espera al reinicio de la ventana para no pasarse del límite de X.
    - *X no está traduciendo nada: dos pausas seguidas por fallos sin ningún éxito*: su servicio falla para todo. Recarga la página más tarde.
    - *No reconozco estos botones de traducir…*: X usa un texto que no está en la lista. Añádelo a `ETIQUETAS_TRADUCIR` en `content.js` y pulsa el botón de recargar de la extensión.
