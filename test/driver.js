@@ -1220,11 +1220,11 @@
       },
     },
 
-    // Tope por hora: al llegar se espera a que pase la ventana, y entonces sigue.
-    topeHora: {
+    // Tope por ventana: al llegar se espera a que pase la ventana, y entonces sigue.
+    topeVentana: {
       sesion: true,
-      ajustes: { TOPE_HORA: 2, TOPE_VENTANA_MS: 2500, DIAGNOSTICO_MS: 500 },
-      avisosEsperados: ['Tope de 2 traducciones por hora'],
+      ajustes: { TOPE_VENTANA: 2, TOPE_VENTANA_MS: 2500, DIAGNOSTICO_MS: 500 },
+      avisosEsperados: ['Tope de 2 traducciones en 2,5 segundos'],
       api: { latenciaMs: 100 },
       async ejecutar(c) {
         for (let i = 1; i <= 3; i++) c.crearPublicacion({ id: `r${i}`, boton: 'ninguno', texto: `Reply number ${i}.` });
@@ -1236,6 +1236,31 @@
         const fallos = [];
         if (c.memo.pedidasAntes !== 2) fallos.push(`antes de que pase la ventana se hicieron ${c.memo.pedidasAntes} peticiones y deberían ser 2`);
         if (c.traduccionDe('r3') !== 'ES: Reply number 3.') fallos.push(`pasada la ventana, r3 no llegó a traducirse («${c.traduccionDe('r3')}”)`);
+        return fallos;
+      },
+    },
+
+    // Los topes de serie, sin ajustes de tope: 90 publicaciones por ventana de 15 minutos, por
+    // debajo del cupo de 100 que declara X, y el de página no salta antes. Solo se acortan los
+    // tiempos de espera para que quepa en unos segundos. Las 95 publicaciones caben a la vez en
+    // pantalla (5 px cada una): ninguna sale antes de su turno, así que sin tope se pedirían todas.
+    topesDeSerie: {
+      sesion: true,
+      ajustes: { PARADA_MS: 10, HUECO_MIN_MS: 0, HUECO_MAX_MS: 0, DIAGNOSTICO_MS: 60000 },
+      avisosEsperados: ['Tope de 90 traducciones en 15 minutos'],
+      api: { latenciaMs: 5 },
+      async ejecutar(c) {
+        for (let i = 1; i <= 95; i++) {
+          const pub = c.crearPublicacion({ id: `r${i}`, boton: 'ninguno', texto: `Reply number ${i}.` });
+          pub.articulo.style.height = '5px';
+          pub.articulo.style.padding = '0';
+        }
+        await c.avanzar(8000);
+      },
+      comprobar(c) {
+        const fallos = [];
+        const pedidas = new Set(c.peticiones.map(({ id }) => id));
+        if (pedidas.size !== 90) fallos.push(`se pidieron ${pedidas.size} publicaciones y el tope de serie es 90 en 15 minutos`);
         return fallos;
       },
     },
