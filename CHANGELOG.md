@@ -10,7 +10,7 @@ Nada.
 
 ## [2.2.0] - 2026-12-19
 
-Vuelve a traducir en la página nueva de X (vista el 19-dic-2026).
+Vuelve a traducir en la página nueva de X (vista el 19-dic-2026). Incluye los cambios de la 2.1.0, que no se publicó por separado.
 
 ### Corregido
 
@@ -21,7 +21,7 @@ Vuelve a traducir en la página nueva de X (vista el 19-dic-2026).
 
 ## [2.1.0] - 2026-12-19
 
-Traduce más sin pasarse del límite que declara X.
+Traduce más sin pasarse del límite que declara X. No se publicó por separado: va dentro de la 2.2.0.
 
 ### Cambiado
 

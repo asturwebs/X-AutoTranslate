@@ -8,7 +8,7 @@ Este fichero es para cualquiera que trabaje en el proyecto, persona o agente. An
 
 - `manifest.json`: un content script (`content.js` + `content.css`) en x.com y twitter.com. **Sin `permissions`.**
 - `content.js`: todo el comportamiento, con comentarios que explican el porqué. Dos caminos: pulsar el botón de X (si lo pone) y pedirle la traducción a su servicio.
-- `test/`: la bancada. `run.mjs` dirige un Chromium sin cabeza sobre `mock-x.html`; `driver.js` simula a X y su servicio de traducción.
+- `test/`: la bancada. `run.mjs` dirige un Chromium sin cabeza sobre `mock-x.html`; `driver.js` simula a X, en sus dos páginas (la de noviembre de 2026 y la nueva de diciembre), y su servicio de traducción.
 - `CHANGELOG.md`: qué cambia en cada versión.
 - `SECURITY.md`: cómo avisar de un problema de seguridad en privado, y qué cuenta como tal.
 - `LICENSE`: MIT.
