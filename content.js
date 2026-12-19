@@ -1176,6 +1176,7 @@
         programarDiagnostico();
       }
       const tocados = cajasVivas.size ? new Set() : null;
+      let hayQuitados = false;
       for (const mutacion of mutaciones) {
         if (mutacion.type === 'attributes') {
           // X puede reutilizar una publicación cambiando solo su ruta o su enlace.
@@ -1207,10 +1208,16 @@
         if (!cajasVivas.size) continue;
         for (const nodo of mutacion.removedNodes) {
           if (nodo.nodeType !== 1) continue;
+          hayQuitados = true;
           if (nodo.classList.contains('xat-caja')) restaurarOriginalDe(nodo);
           else for (const caja of nodo.querySelectorAll('.xat-caja')) restaurarOriginalDe(caja);
         }
       }
+      // Y al revés: X quitó el texto al que sustituía una caja nuestra y dejó la caja. Lo hace en
+      // la página nueva al traducir él una publicación que ya estaba a la vista: pone su barra y
+      // su traducción, a veces sin `lang` (sonda del 19-dic-2026). La caja se va con su texto,
+      // y queda solo la traducción de X.
+      if (hayQuitados) for (const caja of cajasVivas) if (!duenoDe.get(caja)?.isConnected) restaurarOriginalDe(caja);
       if (tocados) for (const article of tocados) if (article.querySelector('.xat-caja')) examinarSeguro(article);
       if (sucios.size) reexaminar();
     } catch (error) {

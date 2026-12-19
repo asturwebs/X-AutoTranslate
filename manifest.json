@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X AutoTranslate",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Complementa a la traducción de X: traduce al español, sin entrar en ellas, las respuestas que X deja sin traducir.",
   "content_scripts": [
     {

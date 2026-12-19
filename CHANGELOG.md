@@ -8,6 +8,12 @@ Cada build que se cargue en Chrome lleva su número. Se ve en `chrome://extensio
 
 Nada.
 
+## [2.3.1] - 2026-12-19
+
+### Corregido
+
+- **Algunas publicaciones salían traducidas dos veces** en la página nueva de X: la traducción de la extensión y, debajo, la de X. X traduce ahora sola muchas respuestas, a su ritmo, y a veces lo hace después de que la extensión ya puso la suya. Cuando X traduce, quita el texto original y pone el suyo, y la caja de la extensión se quedaba huérfana. Ahora se va con el texto al que sustituía, y queda solo la traducción de X.
+
 ## [2.3.0] - 2026-12-19
 
 Cuando la extensión se para, se ve en la página y no solo en la consola. Y dos arreglos: las tildes de algunas respuestas y el diagnóstico al cambiar de hilo.
