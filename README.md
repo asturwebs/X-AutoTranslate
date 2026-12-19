@@ -23,7 +23,7 @@ La traducción automática de X se activa por idioma y, en un hilo, se queda en 
 
 La extensión habla con X en tu nombre. Para no poner tu cuenta en riesgo:
 
-- **Techo:** 60 traducciones por página y 300 por hora y pestaña. Al llegar, para de pedir y lo dice en consola.
+- **Techo:** 60 traducciones por página y 300 por hora y pestaña. Al llegar, para de pedir y lo dice en consola. X no recarga la página al pasar de un hilo a otro, así que las 60 se cuentan desde que abriste o recargaste la pestaña, no por hilo.
 - **Cupo de X:** X limita sus traducciones a **100 por ventana** (de unos 15 minutos, a juzgar por la hora de reinicio que da; medido el 26-nov-2026). Cuando quedan 10 o menos, la extensión deja de pedir hasta que la ventana se reinicia, para no chocar con ese límite. Aviso una sola vez.
 - **Pestaña oculta:** con la pestaña oculta (estás en otra) no pide nada hasta que vuelves a ella. Solo cuenta eso: una ventana tapada por otra no la detecta.
 - **Si X responde «demasiadas peticiones» (429):** espera lo que X diga y reintenta una sola vez.

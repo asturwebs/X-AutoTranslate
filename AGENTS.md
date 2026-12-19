@@ -15,6 +15,20 @@ Este fichero es para cualquiera que trabaje en el proyecto, persona o agente. An
 - `docs/diseno-v1.md` y `docs/diseno-v2.md`: el diseño de cada versión. El de la v2 lleva lo que enseñó la prueba con una sesión real de X.
 - [Releases de GitHub](https://github.com/asturwebs/X-AutoTranslate/releases): cada versión publicada, con un zip listo para cargar en Chrome (`manifest.json`, `content.js`, `content.css` y, desde la 2.0.2, `LICENSE`) y sus notas.
 
+## Cómo funciona `content.js`
+
+Un solo IIFE, sin módulos. El recorrido de una publicación:
+
+- **Entrada.** Un `MutationObserver` sobre todo el documento marca los `<article>` tocados y `reexaminar()` los examina por tandas. `examinar(article)` reparte: si X puso su botón de traducir, el artículo entero va por el camino del clic (`registrarBoton`); si no, cada bloque de texto pasa por `revisarTexto`. Un `IntersectionObserver` (`alEntrar`) exige que botón o bloque estén en pantalla `RITMO.PARADA_MS` antes de encolarlos.
+- **Qué se puede pedir.** `idDe(nodo)` saca el identificador del enlace permanente (el que envuelve un `<time>`), y una cita solo por un enlace de su propia caja. `esCandidato` descarta lo que no tiene identificador, lo que ya está en el idioma de la interfaz, lo que no tiene idioma, lo que X ya tradujo (`traducidoPorX`) y lo que quien navega devolvió al original.
+- **Una cola, un trabajador.** `bombeo()` es el único sitio que arranca trabajo: una petición en vuelo como mucho, un hueco sorteado entre trabajos (`RITMO`), y techo y paros (`TOPE`, `esperaParaPedir`). Se despierta con `programar(ms)`: ningún otro temporizador lanza peticiones.
+- **Petición.** `pedirAX(id)` prueba las rutas en orden: `grok` (x.com), `grok-api` (api.x.com, solo si la primera da 404) y `clasico`. Un 429 corta la cadena, y un único `AbortSignal.timeout` vale para todas las rutas de una publicación. El cupo de X se lee de sus cabeceras `x-rate-limit-*` (`apuntarCupo`).
+- **Pintado.** `armarCaja` construye la caja propia con `textContent` y copia la tipografía del bloque de X en variables CSS. El original solo se esconde (`data-xat="traducido"` en `content.css`), y si la caja desaparece vuelve a verse (`asegurarCaja`, `restaurarOriginalDe`). Las traducciones se recuerdan por identificador (`memoria`), no por bloque, porque X recicla los bloques.
+- **Alcance de «página».** Los topes y los paros duran lo que dura el guion, es decir, hasta recargar la pestaña. X es una aplicación de una sola página: navegar de un hilo a otro no los reinicia.
+- **Bancada.** `globalThis.__XAT_AJUSTES__` es la única puerta de la bancada para acortar tiempos y topes. En la X real no existe.
+
+En `test/driver.js` cada escenario expone su `api` (el servicio de X simulado) y su `comprobar()`, y `run.mjs` los pide por nombre. Con un nombre que no existe, lista los que hay.
+
 ## Probar
 
 ```sh
@@ -41,6 +55,7 @@ La primera comprobación es `manifest.json`: sin claves de más (ni permisos), c
 
 ## Trampas ya pagadas
 
+- Si cargas en Chrome la carpeta del repo como extensión desempaquetada, lo que dejes sin commitear en ella es lo que corre en tu X. Los experimentos van en una rama o en un `git worktree` aparte, y la carpeta que carga Chrome se queda en `main`.
 - La ruta clásica del simulador siempre traduce; en la X real no. Una prueba de la ruta de Grok tiene que exigir que la traducción venga de Grok.
 - El simulador corta una petición con el motivo real de la señal. Si imitara solo «AbortError», daría por bueno un cambio que en Chrome se comporta distinto.
 - Chromium sin cabeza deja la página como oculta unos 2,5 s después de arrancar: la bancada lo evita con `Emulation.setFocusEmulationEnabled` y los flags `--disable-background-*`.
