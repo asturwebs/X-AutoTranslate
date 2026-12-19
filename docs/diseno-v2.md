@@ -179,4 +179,4 @@ Salieron de la auditoría del 19-dic. Lo que no cambia: cómo se pide, el techo,
 5. **Falta:** el aspecto de la barra propia junto a la de X, en tema oscuro y claro.
 6. **Medido el límite** (100 y 187 por ventana de 15 minutos, debajo de los topes); **falta** ver en uso real cuánto consume la propia X de ese cupo.
 7. **Verificado (19-dic-2026).** La 2.2.0 traduce en la X real con la página nueva, en la web app de X del mantenedor.
-8. **Falta:** ver la 2.3.0 en la X real. Primero, que sigue traduciendo y que el diagnóstico sale al cambiar de hilo; después, un aviso de paro de verdad. El aspecto del aviso solo se ha visto en capturas de la bancada, sobre fondo claro y oscuro.
+8. **Verificado en parte (19-dic-2026).** La 2.3.0 traduce en la X real y el diagnóstico sale en cada cambio de página: siete líneas `Página:` en una sesión del mantenedor, con el cupo de X bajando de 99 a 87. **Falta:** ver un aviso de paro de verdad (en esa sesión no se llegó a ningún tope) y una respuesta cifrada con tildes. El aspecto del aviso solo se ha visto en capturas de la bancada, sobre fondo claro y oscuro.
