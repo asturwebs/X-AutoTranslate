@@ -165,6 +165,111 @@
     return pub;
   }
 
+  // ---- Página nueva de X (vista en la X real el 19-dic-2026) ------------------------
+  //
+  // Cada publicación es un `div role="article"` con su ruta en `data-href`
+  // (/usuario/status/<número>). Dentro, un <article role="none">; la hora es un enlace a la
+  // publicación sin <time>; el texto es un elemento con `lang`, sin data-testid. Lo que X ya
+  // tradujo lleva un botón «Mostrar original» y el texto en español.
+
+  function ponerTextoNuevo(pub) {
+    pub.texto.lang = pub.traducidaPorX ? (pub.langTraducida ?? 'es') : pub.lang;
+    pub.texto.textContent = pub.traducidaPorX ? (pub.traduccion ?? `ES: ${pub.original}`) : pub.original;
+  }
+
+  function contenedorNuevo(numero) {
+    const contenedor = document.createElement('div');
+    contenedor.setAttribute('role', 'article');
+    if (numero) contenedor.setAttribute('data-href', `/usuario/status/${numero}`);
+    return contenedor;
+  }
+
+  function textoNuevo(pub) {
+    pub.texto = document.createElement('div');
+    pub.texto.dir = 'auto';
+    ponerTextoNuevo(pub);
+    if (pub.langInterior) {
+      // Un trozo del texto con su propio `lang`: sigue siendo un solo bloque.
+      const trozo = document.createElement('span');
+      trozo.lang = 'en';
+      trozo.textContent = ' #tag';
+      pub.texto.append(trozo);
+    }
+    const marco = document.createElement('div');
+    marco.append(pub.texto);
+    return marco;
+  }
+
+  function crearPublicacionNueva(opciones) {
+    const pub = { lang: 'en', traduccion: null, traducidaPorX: false, ...opciones };
+    pub.original = opciones.texto ?? `Original ${pub.id}`;
+    pub.numerico = String(siguienteNumero++);
+    pub.articulo = contenedorNuevo(opciones.sinRuta ? '' : pub.numerico);
+    pub.articulo.className = 'xat-pub';
+    const interior = document.createElement('article');
+    interior.setAttribute('role', 'none');
+    pub.enlaceEl = document.createElement('a');
+    pub.enlaceEl.href = `/usuario/status/${pub.numerico}`;
+    pub.enlaceEl.textContent = '6 h';
+    interior.append(pub.enlaceEl, textoNuevo(pub));
+    if (pub.traducidaPorX) {
+      // Al pulsarlo, X vuelve al original y pone en su sitio un botón para volver a traducir.
+      pub.control = botonDeTexto('Mostrar original');
+      pub.control.addEventListener('click', () => {
+        pub.traducidaPorX = false;
+        ponerTextoNuevo(pub);
+        const traducir = botonDeTraducir('texto', () => clics.push({ id: pub.id, t: Math.round(performance.now() - t0) }), 'Mostrar traducción');
+        pub.control.replaceWith(traducir);
+        pub.control = traducir;
+      });
+      interior.append(pub.control);
+    }
+    if (pub.segundoTexto) {
+      // Otro texto con su idioma en la misma publicación, sin contenedor propio ni enlace.
+      const otro = document.createElement('div');
+      otro.lang = 'en';
+      otro.textContent = 'Another text without its own container.';
+      interior.append(otro);
+    }
+    if (pub.tarjeta) {
+      // Tarjeta de un enlace externo, con su título marcado con idioma: no es texto del post.
+      const tarjeta = document.createElement('a');
+      tarjeta.href = 'https://example.com/articulo';
+      const titulo = document.createElement('div');
+      titulo.lang = 'en';
+      titulo.textContent = 'Title of the linked article';
+      tarjeta.append(titulo);
+      interior.append(tarjeta);
+    }
+    if (pub.enlaceAOtra || pub.enlaceAFoto) {
+      const enlace = document.createElement('a');
+      enlace.href = pub.enlaceAOtra ? `/otro/status/${siguienteNumero++}` : `/usuario/status/${pub.numerico}/photo/1`;
+      enlace.textContent = 'enlace';
+      interior.append(enlace);
+    }
+    if (pub.cita) {
+      const citada = { id: pub.cita, lang: 'en', traduccion: null, traducidaPorX: false, original: pub.textoCita ?? `Original ${pub.cita}` };
+      citada.numerico = String(siguienteNumero++);
+      // Como cada publicación de la página nueva, la cita lleva su propio <article role="none">.
+      citada.articulo = contenedorNuevo(citada.numerico);
+      const interiorCita = document.createElement('article');
+      interiorCita.setAttribute('role', 'none');
+      const horaCita = document.createElement('a');
+      horaCita.href = `/usuario/status/${citada.numerico}`;
+      horaCita.textContent = '2 d';
+      interiorCita.append(horaCita, textoNuevo(citada));
+      citada.articulo.append(interiorCita);
+      interior.append(citada.articulo);
+      publicaciones.set(citada.id, citada);
+      porNumero.set(citada.numerico, citada);
+    }
+    pub.articulo.append(interior);
+    publicaciones.set(pub.id, pub);
+    porNumero.set(pub.numerico, pub);
+    document.querySelector('main').append(pub.articulo);
+    return pub;
+  }
+
   // Hilo cuyo post principal cita otra publicación. Cada una lleva su enlace permanente y,
   // si `boton` no es 'ninguno', su botón de traducir. Traducir el principal redibuja el
   // contenido del artículo: el <article> es el mismo elemento, pero todos sus hijos son nuevos.
@@ -221,6 +326,16 @@
     crearPublicacion,
     crearHilo,
     crearTraducidaPorX,
+    crearPublicacionNueva,
+    // Página nueva: X reutiliza el contenedor para otra publicación y solo cambia su ruta.
+    reasignarRuta(id, nuevoId, traduccion) {
+      const pub = publicaciones.get(id);
+      const nueva = { ...pub, id: nuevoId, numerico: String(siguienteNumero++), traduccion };
+      pub.articulo.setAttribute('data-href', `/usuario/status/${nueva.numerico}`);
+      pub.enlaceEl.href = `/usuario/status/${nueva.numerico}`;
+      publicaciones.set(nuevoId, nueva);
+      porNumero.set(nueva.numerico, nueva);
+    },
     texto: (id) => publicaciones.get(id)?.texto.textContent ?? null,
     // Identificador numérico de la publicación: lo que viaja a X en las peticiones.
     numero: (id) => publicaciones.get(id)?.numerico ?? '',
@@ -1261,6 +1376,144 @@
         const fallos = [];
         const pedidas = new Set(c.peticiones.map(({ id }) => id));
         if (pedidas.size !== 90) fallos.push(`se pidieron ${pedidas.size} publicaciones y el tope de serie es 90 en 15 minutos`);
+        return fallos;
+      },
+    },
+
+    // ---- Página nueva de X (19-dic-2026) ----
+
+    // Se traduce por la ruta de `data-href`, sin data-testid ni <time>, y el diagnóstico cuenta
+    // sus bloques de texto (los nuestros no: también llevan `lang`).
+    nuevaTraduce: {
+      sesion: true,
+      ajustes: { DIAGNOSTICO_MS: 2500 },
+      avisosEsperados: ['bloques de texto 2', 'traducidas: 2'],
+      api: { latenciaMs: 100 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 'n1', texto: 'First reply in the new page.' });
+        c.crearPublicacionNueva({ id: 'n2', texto: 'Second reply in the new page.', langInterior: true });
+        await c.avanzar(3000);
+      },
+      comprobar(c) {
+        const fallos = [];
+        for (const [id, texto] of [['n1', 'First reply in the new page.'], ['n2', 'Second reply in the new page.']]) {
+          if (c.traduccionDe(id) !== `ES: ${texto}`) fallos.push(`${id} no está traducida («${c.traduccionDe(id)}”)`);
+          else if (c.cajaDe(id).getAttribute('data-xat-id') !== c.numero(id)) fallos.push(`la caja de ${id} no lleva su número`);
+          if (c.originalVisible(id)) fallos.push(`el original de ${id} sigue a la vista`);
+        }
+        const pedidas = [...new Set(c.peticiones.map(({ id }) => id))].sort();
+        if (JSON.stringify(pedidas) !== JSON.stringify([c.numero('n1'), c.numero('n2')].sort())) fallos.push(`se pidió ${JSON.stringify(pedidas)}`);
+        return fallos;
+      },
+    },
+
+    // Lo que X ya tradujo en la página nueva no se pide: su texto queda en español, o lleva el
+    // «Mostrar original» de X aunque el texto conserve su idioma.
+    nuevaTraducidaPorX: {
+      sesion: true,
+      api: { latenciaMs: 100 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 'x1', texto: 'Translated by X.', traducidaPorX: true });
+        c.crearPublicacionNueva({ id: 'x2', texto: 'Translated by X, language kept.', traducidaPorX: true, langTraducida: 'en' });
+        c.crearPublicacionNueva({ id: 'n3', texto: 'Not translated by X.' });
+        await c.avanzar(2500);
+      },
+      comprobar(c) {
+        const fallos = [];
+        const pedidas = [...new Set(c.peticiones.map(({ id }) => id))];
+        if (JSON.stringify(pedidas) !== JSON.stringify([c.numero('n3')])) fallos.push(`se pidió ${JSON.stringify(pedidas)} y solo debía pedirse n3`);
+        for (const id of ['x1', 'x2']) if (c.cajaDe(id)) fallos.push(`${id} ya la tradujo X y lleva nuestra caja`);
+        if (c.traduccionDe('n3') !== 'ES: Not translated by X.') fallos.push(`n3 no está traducida («${c.traduccionDe('n3')}”)`);
+        return fallos;
+      },
+    },
+
+    // A prueba de fallo en la página nueva: sin `data-href`, con un enlace a otra publicación
+    // dentro o con dos textos propios (una cita sin contenedor propio), no se sabe de quién es
+    // el texto y no se pide. Un enlace a una foto de la misma publicación no estorba, y el título
+    // de una tarjeta de enlace no es texto de la publicación.
+    nuevaSinIdentificar: {
+      sesion: true,
+      api: { latenciaMs: 100 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 's1', texto: 'No route on the item.', sinRuta: true });
+        c.crearPublicacionNueva({ id: 's2', texto: 'Links to another post.', enlaceAOtra: true });
+        c.crearPublicacionNueva({ id: 's4', texto: 'Two texts of its own.', segundoTexto: true });
+        await c.avanzar(1500);
+        c.crearPublicacionNueva({ id: 's3', texto: 'Links to its own photo.', enlaceAFoto: true });
+        c.crearPublicacionNueva({ id: 's5', texto: 'Has a link card.', tarjeta: true });
+        c.irA('s3');
+        await c.avanzar(3000);
+      },
+      comprobar(c) {
+        const fallos = [];
+        const pedidas = [...new Set(c.peticiones.map(({ id }) => id))].sort();
+        if (JSON.stringify(pedidas) !== JSON.stringify([c.numero('s3'), c.numero('s5')].sort())) fallos.push(`se pidió ${JSON.stringify(pedidas)} y solo debían pedirse s3 y s5`);
+        for (const id of ['s1', 's2', 's4']) if (c.cajaDe(id) || !c.originalVisible(id)) fallos.push(`${id} no quedó como estaba`);
+        if (c.traduccionDe('s3') !== 'ES: Links to its own photo.') fallos.push(`s3 no está traducida («${c.traduccionDe('s3')}”)`);
+        if (c.traduccionDe('s5') !== 'ES: Has a link card.') fallos.push(`s5 no está traducida («${c.traduccionDe('s5')}”)`);
+        return fallos;
+      },
+    },
+
+    // Una cita con contenedor propio en la página nueva: cada texto se pide con su número, cada
+    // caja va junto a su texto y el diagnóstico no cuenta la cita dos veces.
+    nuevaCita: {
+      sesion: true,
+      ajustes: { DIAGNOSTICO_MS: 2000 },
+      avisosEsperados: ['bloques de texto 2'],
+      api: { latenciaMs: 100 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 'p1', texto: 'Post that quotes another.', cita: 'q1', textoCita: 'The quoted post.' });
+        await c.avanzar(2500);
+      },
+      comprobar(c) {
+        const fallos = [];
+        if (c.traduccionDe('p1') !== 'ES: Post that quotes another.') fallos.push(`p1 no está traducida («${c.traduccionDe('p1')}”)`);
+        if (c.traduccionDe('q1') !== 'ES: The quoted post.') fallos.push(`la cita q1 no está traducida («${c.traduccionDe('q1')}”)`);
+        const pedidas = [...new Set(c.peticiones.map(({ id }) => id))].sort();
+        if (JSON.stringify(pedidas) !== JSON.stringify([c.numero('p1'), c.numero('q1')].sort())) fallos.push(`se pidió ${JSON.stringify(pedidas)}`);
+        return fallos;
+      },
+    },
+
+    // En la página nueva, si quien navega vuelve al original con el «Mostrar original» de X, esa
+    // publicación no se pide ni se pulsa su botón de volver a traducir.
+    nuevaOriginalDeX: {
+      sesion: true,
+      api: { latenciaMs: 100 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 'x1', texto: 'Back to the original.', traducidaPorX: true });
+        await c.avanzar(500);
+        c.pulsarOriginal('x1');
+        await c.avanzar(3000);
+      },
+      comprobar(c) {
+        const fallos = [];
+        if (c.peticiones.length) fallos.push(`se pidió ${c.peticiones.length} veces una publicación devuelta al original`);
+        if (c.clics.some(({ id }) => id === 'x1')) fallos.push('se pulsó el botón de X de una publicación devuelta al original');
+        if (c.cajaDe('x1') || c.texto('x1') !== 'Back to the original.') fallos.push('x1 no quedó en el original');
+        return fallos;
+      },
+    },
+
+    // X reutiliza el contenedor para otra publicación y solo cambia su ruta: la traducción de la
+    // anterior no se queda bajo la nueva.
+    nuevaReutilizada: {
+      sesion: true,
+      api: { latenciaMs: 100 },
+      async ejecutar(c) {
+        c.crearPublicacionNueva({ id: 'a1', texto: 'Same words, another post.' });
+        await c.avanzar(1500);
+        c.memo.antes = c.traduccionDe('a1');
+        c.reasignarRuta('a1', 'b1', 'ES: the other post.');
+        await c.avanzar(2500);
+      },
+      comprobar(c) {
+        const fallos = [];
+        if (c.memo.antes !== 'ES: Same words, another post.') fallos.push(`a1 no llegó a traducirse antes de la reutilización («${c.memo.antes}”)`);
+        if (c.cajaDe('b1')?.getAttribute('data-xat-id') === c.numero('a1')) fallos.push('la traducción de la publicación anterior se quedó bajo la nueva');
+        if (c.traduccionDe('b1') !== 'ES: the other post.') fallos.push(`la publicación nueva no se tradujo («${c.traduccionDe('b1')}”)`);
         return fallos;
       },
     },
