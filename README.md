@@ -49,7 +49,7 @@ Si crees que has encontrado un agujero, dínoslo en privado en vez de en un issu
 
 ## Estado
 
-**v2.3.1 en `main`, pendiente de probar en la X real.** La última publicada es la 2.3.0, probada en la X real el 19-dic-2026: traduce y el diagnóstico de la consola sale en cada hilo. El aviso de paro solo sale al llegar a un tope o si X falla, y en la X real aún no ha salido: está comprobado en la bancada.
+**v2.3.1, probada en la X real el 19-dic-2026:** traduce, ninguna publicación sale traducida dos veces y el diagnóstico de la consola sale en cada hilo. El aviso de paro solo sale al llegar a un tope o si X falla, y en la X real aún no ha salido: está comprobado en la bancada.
 
 - La 2.3.1 arregla las publicaciones que salían traducidas dos veces (la traducción de la extensión y, debajo, la de X) cuando X las traducía después.
 - La 2.3.0 traduce igual que la 2.2.0. Añade el aviso en la página cuando la extensión se para, arregla las tildes de las respuestas que X manda cifradas y repite el diagnóstico de la consola al cambiar de hilo.

@@ -188,4 +188,4 @@ Sin resolver: cada publicación doblada gastó una petición del cupo que X habr
 6. **Medido el límite** (100 y 187 por ventana de 15 minutos, debajo de los topes); **falta** ver en uso real cuánto consume la propia X de ese cupo.
 7. **Verificado (19-dic-2026).** La 2.2.0 traduce en la X real con la página nueva, en la web app de X del mantenedor.
 8. **Verificado en parte (19-dic-2026).** La 2.3.0 traduce en la X real y el diagnóstico sale en cada cambio de página: siete líneas `Página:` en una sesión del mantenedor, con el cupo de X bajando de 99 a 87. **Falta:** ver un aviso de paro de verdad (en esa sesión no se llegó a ningún tope) y una respuesta cifrada con tildes. El aspecto del aviso solo se ha visto en capturas de la bancada, sobre fondo claro y oscuro.
-9. **Falta:** ver la 2.3.1 en la X real: que ninguna publicación sale traducida dos veces.
+9. **Verificado (19-dic-2026).** Con la 2.3.1 ninguna publicación sale traducida dos veces en la X real del mantenedor.
