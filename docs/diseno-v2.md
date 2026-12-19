@@ -157,6 +157,19 @@ Decisiones (las dos páginas conviven: X estrena por partes y la antigua puede s
 
 Sin datos todavía: si una cita en la página nueva lleva contenedor propio (si no, no se traduce: nunca se traduce mal) y si X sigue poniendo un botón «Traducir publicación» en alguna publicación.
 
+## Aviso en la página y dos arreglos (19-dic-2026, v2.3.0)
+
+Salieron de la auditoría del 19-dic. Lo que no cambia: cómo se pide, el techo, el ritmo y los paros. Solo cambia cómo se cuentan y dos fallos.
+
+1. **Los paros se ven en la página.** Hasta la 2.2.0 solo iban a la consola, y para quien no la abre la extensión «dejaba de funcionar» sin explicación. Ahora los paros que piden algo a quien navega llevan un aviso en la página. Los de recargar son el tope de página, el rechazo de X y X sin traducir nada. Los de esperar son el tope de 15 minutos y el cupo de X, con la hora a la que sigue. La consola dice lo mismo que antes, con el detalle técnico.
+   - **Dónde:** abajo y centrado, en la capa superior del navegador (`popover="manual"`). Así queda por encima de todo X sin competir con sus `z-index` y sin que ningún clic en la página lo cierre. Va a 80 px del borde inferior, por encima de los avisos propios de X, que salen pegados abajo.
+   - **Cómo se quita:** con su botón (×), y un aviso cerrado no vuelve mientras dure ese paro. Los de esperar se quitan solos cuando la extensión sigue, y la pausa siguiente vuelve a avisar. Un solo aviso a la vista: un paro nuevo sustituye al que hubiera.
+   - **Accesible:** la región lleva nombre («Avisos de X AutoTranslate»). No roba el foco al aparecer y se anuncia con `ariaNotify()`. El botón de cerrar mide 32 px y, si se cierra con el teclado, el foco vuelve a donde estaba. Es oscuro y con borde, para leerse sobre los dos temas de X.
+   - **Sin aviso:** la pausa de un minuto tras tres fallos seguidos (sigue sola) y la pestaña oculta (no es un paro).
+   - **Seguridad:** el aviso es un elemento propio, con el texto puesto con `textContent`, como la caja.
+2. **Tildes en las respuestas cifradas.** X a veces manda la respuesta en base64 con el prefijo `data:`. El base64 lleva los bytes del JSON en UTF-8, pero `atob()` devuelve un carácter por byte, y una traducción podía salir «TraducciÃ³n». Ahora los bytes se leen como UTF-8 (`TextDecoder` con `fatal`). Si no son UTF-8 válido, no se pinta nada: antes no traducir que pintar caracteres rotos.
+3. **Diagnóstico al cambiar de hilo.** X no recarga la página al navegar, así que el diagnóstico de los 5 s describía solo el primer hilo. El observador de cambios compara la ruta (`location.pathname`) en cada tanda. Cuando cambia, el diagnóstico se programa otra vez para 5 s después, y una navegación nueva antes de ese momento lo aplaza. No hace falta la Navigation API: X redibuja al navegar, así que el observador se entera siempre.
+
 ## Verificado en la X real y lo que falta
 
 1. **Verificado.** Las tres rutas responden con la sesión de quien navega; X no exige `x-client-transaction-id`.
@@ -166,3 +179,4 @@ Sin datos todavía: si una cita en la página nueva lleva contenedor propio (si 
 5. **Falta:** el aspecto de la barra propia junto a la de X, en tema oscuro y claro.
 6. **Medido el límite** (100 y 187 por ventana de 15 minutos, debajo de los topes); **falta** ver en uso real cuánto consume la propia X de ese cupo.
 7. **Verificado (19-dic-2026).** La 2.2.0 traduce en la X real con la página nueva, en la web app de X del mantenedor.
+8. **Falta:** ver la 2.3.0 en la X real. Primero, que sigue traduciendo y que el diagnóstico sale al cambiar de hilo; después, un aviso de paro de verdad. El aspecto del aviso solo se ha visto en capturas de la bancada, sobre fondo claro y oscuro.
